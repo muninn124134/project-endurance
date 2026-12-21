@@ -1,0 +1,87 @@
+import { z } from 'zod';
+
+// ---------- Roles ----------
+
+export const ROLES = ['COACH', 'ATHLETE'] as const;
+export const roleSchema = z.enum(ROLES);
+export type Role = z.infer<typeof roleSchema>;
+
+// ---------- Auth input schemas (single source of truth for API and clients) ----------
+
+/** Emails are compared case-insensitively: trim + lowercase before validating and storing. */
+export const emailSchema = z
+  .string()
+  .trim()
+  .toLowerCase()
+  .pipe(z.email('Enter a valid email address').max(254));
+
+export const PASSWORD_MIN_LENGTH = 10;
+// Upper bound keeps Argon2 hashing cost bounded (no DoS through huge inputs).
+export const PASSWORD_MAX_LENGTH = 128;
+
+export const passwordSchema = z
+  .string()
+  .min(PASSWORD_MIN_LENGTH, `Password must be at least ${PASSWORD_MIN_LENGTH} characters`)
+  .max(PASSWORD_MAX_LENGTH, `Password must be at most ${PASSWORD_MAX_LENGTH} characters`)
+  .regex(/[a-z]/, 'Password must contain a lowercase letter')
+  .regex(/[A-Z]/, 'Password must contain an uppercase letter')
+  .regex(/[0-9]/, 'Password must contain a digit');
+
+export const registerSchema = z.object({
+  name: z.string().trim().min(2, 'Name is too short').max(100, 'Name is too long'),
+  email: emailSchema,
+  password: passwordSchema,
+  roles: z
+    .array(roleSchema)
+    .min(1, 'Select at least one role')
+    .refine((roles) => new Set(roles).size === roles.length, 'Roles must be unique'),
+});
+export type RegisterInput = z.infer<typeof registerSchema>;
+
+export const loginSchema = z.object({
+  email: emailSchema,
+  // No strength rules on login: the policy may change after an account was created.
+  password: z.string().min(1, 'Password is required').max(PASSWORD_MAX_LENGTH),
+});
+export type LoginInput = z.infer<typeof loginSchema>;
+
+/** Body used by non-browser clients (mobile). Browsers send the refresh token as a cookie. */
+export const refreshTokenBodySchema = z.object({
+  refreshToken: z.string().min(1).max(512).optional(),
+});
+
+// ---------- API contract ----------
+
+/** Header a native client sends so refresh tokens are returned in the body instead of a cookie. */
+export const CLIENT_TYPE_HEADER = 'x-client-type';
+export const MOBILE_CLIENT_TYPE = 'mobile';
+
+export interface UserProfile {
+  id: string;
+  name: string;
+  email: string;
+  roles: Role[];
+  createdAt: string;
+}
+
+export interface AuthSession {
+  user: UserProfile;
+  accessToken: string;
+  tokenType: 'Bearer';
+  /** Access token lifetime in seconds. */
+  expiresIn: number;
+  /** Only present for mobile clients. Web clients receive an HttpOnly cookie instead. */
+  refreshToken?: string;
+}
+
+export interface ApiSuccess<T> {
+  data: T;
+}
+
+export interface ApiErrorBody {
+  error: {
+    code: string;
+    message: string;
+    details?: { path: string; message: string }[];
+  };
+}

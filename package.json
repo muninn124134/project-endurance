@@ -1,0 +1,32 @@
+{
+  "name": "athletehub",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Multi-sport training management platform connecting coaches and athletes.",
+  "packageManager": "pnpm@12.30.1",
+  "engines": {
+    "node": ">=22.12"
+  },
+  "scripts": {
+    "db:up": "docker compose up -d --wait postgres",
+    "db:down": "docker compose down",
+    "db:migrate": "pnpm --filter @athletehub/api db:migrate",
+    "dev:api": "pnpm --filter @athletehub/api dev",
+    "dev:web": "pnpm --filter @athletehub/web dev",
+    "dev:mobile": "pnpm --filter @athletehub/mobile start",
+    "build": "pnpm --filter @athletehub/web build",
+    "lint": "eslint .",
+    "format": "prettier --write .",
+    "format:check": "prettier --check .",
+    "typecheck": "pnpm -r typecheck",
+    "test": "pnpm -r test"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "eslint": "^10.17.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
+    "prettier": "^3.10.3",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.76.0"
+  }
+}
