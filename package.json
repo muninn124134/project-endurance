@@ -15,7 +15,7 @@
     "dev:api": "pnpm --filter @endurance/api dev",
     "dev:web": "pnpm --filter @endurance/web dev",
     "dev:mobile": "pnpm --filter @endurance/mobile start",
-    "build": "pnpm --filter @endurance/web build",
+    "build": "pnpm -r build",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",
