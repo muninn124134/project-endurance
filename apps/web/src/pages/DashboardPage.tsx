@@ -1,0 +1,63 @@
+import type { Role } from '@athletehub/shared';
+import { useQuery } from '@tanstack/react-query';
+import { Alert } from '../components/Alert';
+import { useAuth } from '../hooks/useAuth';
+import { authService } from '../services/auth.service';
+
+const ROLE_LABELS: Record<Role, string> = { COACH: 'Coach', ATHLETE: 'Athlete' };
+
+export function DashboardPage() {
+  const { user: sessionUser } = useAuth();
+  // Fetched through the authenticated client: this is the request that transparently
+  // refreshes an expired access token, or ends the session if it can no longer be renewed.
+  const profile = useQuery({
+    queryKey: ['auth', 'profile'],
+    queryFn: authService.getProfile,
+    initialData: sessionUser ?? undefined,
+    staleTime: 0,
+  });
+  const user = profile.data;
+  if (!user) return null;
+
+  return (
+    <section className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-semibold tracking-tight">Welcome, {user.name}</h1>
+        <p className="mt-1 text-sm text-slate-600">You are signed in to AthleteHub.</p>
+      </div>
+
+      {profile.isError && <Alert>Could not refresh your profile. Showing the last known data.</Alert>}
+
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="text-sm font-semibold text-slate-900">Your account</h2>
+        <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-slate-500">Name</dt>
+            <dd className="mt-1 font-medium">{user.name}</dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Email</dt>
+            <dd className="mt-1 font-medium break-all">{user.email}</dd>
+          </div>
+          <div>
+            <dt className="text-slate-500">Roles</dt>
+            <dd className="mt-1 flex flex-wrap gap-2">
+              {user.roles.map((role) => (
+                <span
+                  key={role}
+                  className="rounded-full bg-emerald-50 px-2.5 py-0.5 text-xs font-semibold text-emerald-800 ring-1 ring-emerald-600/20 ring-inset"
+                >
+                  {ROLE_LABELS[role]}
+                </span>
+              ))}
+            </dd>
+          </div>
+        </dl>
+      </div>
+
+      <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-sm text-slate-600">
+        Training plans, workouts and feedback will appear here in upcoming releases.
+      </p>
+    </section>
+  );
+}
