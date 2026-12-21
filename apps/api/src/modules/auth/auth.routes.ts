@@ -17,10 +17,34 @@ export function createAuthRouter(credentialAttemptLimit: number): Router {
     next();
   });
 
-  router.post('/register', credentialLimiter, csrfProtection, validateBody(registerSchema), authController.register);
-  router.post('/login', credentialLimiter, csrfProtection, validateBody(loginSchema), authController.login);
-  router.post('/refresh', sessionLimiter, csrfProtection, validateBody(refreshTokenBodySchema), authController.refresh);
-  router.post('/logout', sessionLimiter, csrfProtection, validateBody(refreshTokenBodySchema), authController.logout);
+  router.post(
+    '/register',
+    credentialLimiter,
+    csrfProtection,
+    validateBody(registerSchema),
+    authController.register,
+  );
+  router.post(
+    '/login',
+    credentialLimiter,
+    csrfProtection,
+    validateBody(loginSchema),
+    authController.login,
+  );
+  router.post(
+    '/refresh',
+    sessionLimiter,
+    csrfProtection,
+    validateBody(refreshTokenBodySchema),
+    authController.refresh,
+  );
+  router.post(
+    '/logout',
+    sessionLimiter,
+    csrfProtection,
+    validateBody(refreshTokenBodySchema),
+    authController.logout,
+  );
   router.get('/me', authenticate, authController.me);
 
   return router;

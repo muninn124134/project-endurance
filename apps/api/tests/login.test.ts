@@ -14,7 +14,10 @@ import {
   validUser,
 } from './helpers';
 
-const login = (body: unknown) => api().post(`${AUTH}/login`).send(body as object);
+const login = (body: unknown) =>
+  api()
+    .post(`${AUTH}/login`)
+    .send(body as object);
 
 describe('POST /auth/login', () => {
   it('browser: returns an access token and sets the refresh token as a hardened cookie only', async () => {

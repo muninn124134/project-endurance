@@ -6,7 +6,8 @@ import { verifyAccessToken } from '../utils/tokens';
 export const authenticate: RequestHandler = (req, _res, next) => {
   const [scheme, token] = req.get('authorization')?.split(' ') ?? [];
   const userId = scheme === 'Bearer' && token ? verifyAccessToken(token) : null;
-  if (!userId) throw unauthorized('INVALID_ACCESS_TOKEN', 'Missing, invalid or expired access token');
+  if (!userId)
+    throw unauthorized('INVALID_ACCESS_TOKEN', 'Missing, invalid or expired access token');
   req.auth = { userId };
   next();
 };

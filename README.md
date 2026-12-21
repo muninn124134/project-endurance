@@ -1,0 +1,486 @@
+# AthleteHub
+
+**English** | [Português (Brasil)](README.pt-BR.md)
+
+AthleteHub is a multi-sport training management platform that connects coaches and athletes.
+
+Coaches who train people remotely usually stitch their work together from spreadsheets,
+messaging apps and PDFs: the plan lives in one place, the athlete's feedback in another, and
+nobody has a reliable picture of what was actually done. AthleteHub's goal is to put the whole
+loop (plan, assign, execute, report, adjust) in one place, for cycling, running, swimming and
+any other sport.
+
+> **Project stage:** foundation. The monorepo, the development environment and a complete,
+> tested **authentication system** are implemented. The training features are planned and are
+> described below as such.
+
+## Table of contents
+
+- [Objectives](#objectives)
+- [Planned features](#planned-features)
+- [Current implementation status](#current-implementation-status)
+- [Technology stack](#technology-stack)
+- [Architecture](#architecture)
+- [Product workflow](#product-workflow)
+- [Authentication flow](#authentication-flow)
+- [Project structure](#project-structure)
+- [Getting started](#getting-started)
+- [API documentation](#api-documentation)
+- [Security](#security)
+- [Roadmap](#roadmap)
+- [Contributing](#contributing)
+
+## Objectives
+
+- **Connect coaches and athletes.** The relationship is many-to-many: a coach manages several
+  athletes, an athlete can work with several coaches, and one account can be both.
+- **Centralize training management.** Plans, assigned workouts, execution status and feedback
+  in a single system instead of scattered tools.
+- **One backend, several clients.** A web application and a mobile application (Android and
+  iOS) consume the same API.
+- **Engineering quality.** The project is also a demonstration of professional practice:
+  clean architecture, security by default, automated tests and honest documentation.
+
+## Planned features
+
+None of the items in this section exist yet.
+
+- Coach-athlete relationships: invitations, requests and approval by the receiving party.
+- Individual training sessions and reusable training templates created by coaches.
+- Assignment of workouts to athletes and a training schedule for each athlete.
+- Workout status registered by the athlete: completed, partially completed or missed.
+- Athlete feedback on each session, reviewed by the coach to adjust the plan.
+- Multiple sports: cycling, running, swimming and custom sports.
+- Mobile application for Android and iOS.
+
+## Current implementation status
+
+### Implemented
+
+- pnpm monorepo with strict TypeScript, ESLint, Prettier and a CI pipeline (GitHub Actions).
+- PostgreSQL through Docker Compose, Prisma schema and migrations.
+- Authentication API: registration, login, access tokens, refresh token rotation with reuse
+  detection, logout and an authenticated profile endpoint.
+- Security middleware: Helmet, CORS allowlist, rate limiting, CSRF protection, input
+  validation, centralized error handling, environment validation.
+- Web application: login page, registration page, protected routes, basic dashboard showing
+  the user's name and roles, logout, automatic access-token refresh and expired-session
+  handling.
+- 38 integration tests (Vitest + Supertest) running against a real, isolated PostgreSQL
+  database.
+
+### Planned functionality
+
+- Everything listed under [Planned features](#planned-features).
+- Email verification, password reset and multi-factor authentication.
+- Mobile authentication screens (the API contract for them already exists).
+- End-to-end tests (Playwright is configured with a first spec, but it is not part of CI yet).
+
+### Future infrastructure
+
+Nothing below is provisioned. The repository contains no Terraform resources and the
+application has never been deployed.
+
+- AWS ECS Fargate (API), RDS PostgreSQL, S3, Secrets Manager and CloudWatch.
+- Terraform for infrastructure as code.
+- Deployment stage in GitHub Actions.
+- Production container image for the API.
+
+## Technology stack
+
+### Backend
+
+| Technology                       | Purpose                                                           |
+| -------------------------------- | ----------------------------------------------------------------- |
+| Node.js + TypeScript             | Runtime and language; strict mode everywhere                      |
+| Express 5                        | HTTP framework; native support for async error propagation        |
+| PostgreSQL 17                    | Relational database with the constraints the data model relies on |
+| Prisma 7                         | Type-safe database access, parameterized queries, migrations      |
+| Zod                              | Runtime validation of every external input and of the environment |
+| Argon2id                         | Password hashing                                                  |
+| JWT (jsonwebtoken)               | Short-lived access tokens                                         |
+| Helmet, cors, express-rate-limit | Security headers, origin allowlist, brute-force protection        |
+| pino                             | Structured logging with credential redaction                      |
+
+### Web
+
+| Technology            | Purpose                                                   |
+| --------------------- | --------------------------------------------------------- |
+| React 19 + Vite       | UI library and build tool / dev server                    |
+| React Router          | Client-side routing and route guards                      |
+| TanStack Query        | Server state: session restore, caching, request lifecycle |
+| React Hook Form + Zod | Forms validated with the same schemas the API uses        |
+| Tailwind CSS 4        | Styling                                                   |
+
+### Mobile
+
+| Technology          | Purpose                                          |
+| ------------------- | ------------------------------------------------ |
+| React Native + Expo | Android and iOS application (project shell only) |
+
+### Tooling
+
+| Technology         | Purpose                                                  |
+| ------------------ | -------------------------------------------------------- |
+| pnpm workspaces    | Monorepo management                                      |
+| Docker Compose     | Local PostgreSQL                                         |
+| Vitest + Supertest | Integration tests against the real HTTP app and database |
+| Playwright         | End-to-end tests (configured, first spec written)        |
+| ESLint + Prettier  | Static analysis and formatting                           |
+| GitHub Actions     | Continuous integration                                   |
+
+## Architecture
+
+Solid boxes and arrows exist today. **Dashed ones are planned** and not implemented.
+
+```mermaid
+flowchart LR
+    subgraph clients["Clients"]
+        web["React Web<br/>(implemented: auth screens)"]
+        mobile["React Native Mobile<br/>(project shell only)"]:::planned
+    end
+
+    subgraph local["Local development - implemented"]
+        api["Node.js API<br/>Express modular monolith"]
+        pg[("PostgreSQL<br/>Docker Compose")]
+    end
+
+    subgraph delivery["Delivery"]
+        gha["GitHub Actions<br/>(implemented: lint, typecheck, test, build)"]
+        tf["Terraform"]:::planned
+    end
+
+    subgraph aws["AWS - planned, nothing provisioned"]
+        s3["S3<br/>web hosting, file uploads"]:::planned
+        ecs["ECS Fargate<br/>runs the API container"]:::planned
+        rds[("RDS PostgreSQL")]:::planned
+        sm["Secrets Manager"]:::planned
+        cw["CloudWatch<br/>logs and metrics"]:::planned
+    end
+
+    web -->|"HTTPS /api/v1"| api
+    mobile -.->|"HTTPS /api/v1"| api
+    api -->|Prisma| pg
+
+    gha -->|verifies every push and PR| api
+    gha -.->|deploys through| tf
+    tf -.->|provisions| aws
+
+    ecs -.->|Prisma| rds
+    ecs -.->|reads secrets| sm
+    ecs -.->|ships logs| cw
+    s3 -.->|serves| web
+
+    classDef planned stroke-dasharray: 5 5,fill:#f8fafc,color:#64748b
+```
+
+The backend is a **modular monolith**. Each feature is a module with the same layers:
+routes, controller (HTTP only), service (business rules) and repository (database access).
+More detail, the data model and the reasoning behind the main decisions are in
+[`docs/architecture/overview.md`](docs/architecture/overview.md).
+
+## Product workflow
+
+This is the target workflow. Only registration/login and role identification exist today.
+
+```mermaid
+flowchart TD
+    start([Start]) --> auth[User registers or logs in]
+    auth --> roles{Identify user roles}
+    roles -->|COACH| coachDash[Coach dashboard]
+    roles -->|ATHLETE| athleteDash[Athlete dashboard]
+
+    subgraph relationship["Coach-athlete relationship"]
+        invite[Coach invites an athlete]
+        request[Athlete requests a coach]
+        approve{Receiving party approves?}
+        active[Relationship active]
+        declined([Request declined])
+        invite --> approve
+        request --> approve
+        approve -->|Yes| active
+        approve -->|No| declined
+    end
+
+    coachDash --> invite
+    athleteDash --> request
+    active --> create[Coach creates a training plan or workout]
+    create --> assign[Coach assigns the workout to the athlete]
+    assign --> receive[Athlete receives the workout]
+    receive --> view[Athlete views the instructions]
+    view --> execute[Athlete executes the training]
+    execute --> status[Athlete registers the status: completed, partially completed or missed]
+    status --> feedback[Athlete submits feedback]
+    feedback --> review[Coach receives the feedback]
+    review --> analyze[Coach analyzes the execution]
+    analyze --> adjust{Does the plan need adjustment?}
+    adjust -->|Yes| create
+    adjust -->|No, continue the plan| assign
+```
+
+Relationship rules:
+
+- Coaches can invite athletes, and athletes can request a relationship with a coach.
+- The receiving party must approve the relationship.
+- An approved relationship is what will authorize access to shared resources; the check will
+  always run on the backend.
+
+## Authentication flow
+
+Implemented and covered by tests.
+
+```mermaid
+flowchart TD
+    submit[User submits credentials] --> validate{Backend validates input}
+    validate -->|Invalid| e400[400 VALIDATION_ERROR]
+    validate -->|Valid| verify{Backend verifies credentials<br/>Argon2id}
+    verify -->|Invalid| e401[401 INVALID_CREDENTIALS<br/>same answer for unknown email and wrong password]
+    verify -->|Valid| issue[Issue access token - JWT, 15 min<br/>and refresh token - random, 7 days, only its hash is stored]
+
+    issue --> apiCall[Client calls a protected endpoint<br/>Authorization: Bearer access token]
+    apiCall --> mw{Middleware validates<br/>the access token}
+    mw -->|Valid| authz[Backend authorizes the request<br/>roles are read from the database]
+    authz --> ok[Response]
+    mw -->|Missing, invalid or expired| refresh[Client requests a token refresh<br/>POST /auth/refresh]
+
+    refresh --> state{Refresh token state}
+    state -->|Active| rotate[Rotate: revoke the old token,<br/>issue a new access + refresh token]
+    rotate --> apiCall
+    state -->|Unknown or expired| relogin[401 - user must log in again]
+    state -->|Already revoked = reuse detected| family[Revoke the whole token family]
+    family --> relogin
+
+    ok --> logout[User logs out<br/>POST /auth/logout]
+    logout --> revoked[Session revoked, cookie cleared]
+```
+
+## Project structure
+
+```
+.
+├── apps/
+│   ├── api/                  Express API
+│   │   ├── prisma/           Schema and migrations
+│   │   ├── src/
+│   │   │   ├── config/       Environment validation, logger, cookie settings
+│   │   │   ├── database/     Prisma client
+│   │   │   ├── errors/       AppError and helpers
+│   │   │   ├── middlewares/  Authentication, CSRF, rate limit, validation, error handler
+│   │   │   ├── modules/
+│   │   │   │   ├── auth/     Routes, controller, service, repository, schema, types
+│   │   │   │   └── users/    User repository and service
+│   │   │   ├── utils/        Password hashing, token helpers
+│   │   │   ├── app.ts        Express application factory
+│   │   │   └── server.ts     Process entry point
+│   │   └── tests/            Integration tests
+│   ├── web/                  React application
+│   │   ├── e2e/              Playwright specs
+│   │   └── src/
+│   │       ├── components/   Reusable UI (TextField, Button, Alert)
+│   │       ├── contexts/     AuthContext (session state)
+│   │       ├── hooks/        useAuth, useFormSubmit
+│   │       ├── layouts/      Public and authenticated page shells
+│   │       ├── pages/        Login, Register, Dashboard
+│   │       ├── routes/       Route table and guards
+│   │       └── services/     API client and auth service
+│   └── mobile/               Expo application shell (no features yet)
+├── packages/
+│   └── shared/               Zod schemas and API contract types used by all apps
+├── infrastructure/
+│   └── terraform/            Reserved for future AWS infrastructure (README only)
+├── docs/
+│   ├── architecture/         Architecture overview and decisions
+│   ├── diagrams/             Mermaid diagrams
+│   ├── security/             Authentication security and threat model
+│   └── api/                  API reference
+├── docker/postgres/          Database init script (creates the test database)
+├── .github/workflows/        CI pipeline
+├── docker-compose.yml        Local PostgreSQL
+└── .env.example              Documented environment variables
+```
+
+Directories are created only when they hold real code, so a few folders from the long-term
+layout (for example `apps/web/src/types`) do not exist yet.
+
+## Getting started
+
+### Prerequisites
+
+- [Node.js](https://nodejs.org) 22.12 or newer
+- [Docker](https://www.docker.com/products/docker-desktop/) with Docker Compose
+- pnpm
+
+### 1. Install pnpm
+
+```bash
+npm install -g pnpm
+```
+
+### 2. Install dependencies
+
+```bash
+pnpm install
+```
+
+### 3. Configure environment variables
+
+```bash
+cp .env.example .env
+```
+
+Edit `.env`:
+
+- Replace `change-me-local-only` with a password of your choice in `POSTGRES_PASSWORD`,
+  `DATABASE_URL` and `TEST_DATABASE_URL` (the three must match).
+- Set `JWT_ACCESS_SECRET` to a random value of at least 32 characters:
+
+  ```bash
+  node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+  ```
+
+The API validates these variables at startup and refuses to run if any is missing or invalid.
+`.env` is git-ignored; never commit it.
+
+### 4. Start PostgreSQL
+
+```bash
+pnpm db:up
+```
+
+This starts PostgreSQL 17 on `127.0.0.1:5432` and, on first start, creates two databases:
+`athletehub` (development) and `athletehub_test` (automated tests).
+
+### 5. Run the database migrations
+
+```bash
+pnpm db:migrate
+```
+
+### 6. Start the backend
+
+```bash
+pnpm dev:api
+```
+
+The API listens on <http://localhost:3000>. Check it with
+<http://localhost:3000/api/v1/health>.
+
+### 7. Start the web application
+
+In a second terminal:
+
+```bash
+pnpm dev:web
+```
+
+Open <http://localhost:5173>, create an account and sign in.
+
+### 8. Run the tests
+
+```bash
+pnpm test
+```
+
+The tests apply the migrations to `athletehub_test` and run against it. They never touch the
+development database, and they refuse to run if `TEST_DATABASE_URL` does not point to a
+database whose name ends in `_test`.
+
+### Other commands
+
+| Command           | What it does                                      |
+| ----------------- | ------------------------------------------------- |
+| `pnpm lint`       | ESLint across the monorepo                        |
+| `pnpm typecheck`  | TypeScript check for every package                |
+| `pnpm format`     | Format with Prettier                              |
+| `pnpm build`      | Type-check and build the web application          |
+| `pnpm db:down`    | Stop PostgreSQL (data is kept in a Docker volume) |
+| `pnpm dev:mobile` | Start the Expo dev server for the mobile shell    |
+
+## API documentation
+
+Base URL: `http://localhost:3000/api/v1`. Full reference with examples:
+[`docs/api/authentication.md`](docs/api/authentication.md).
+
+Every success response is `{ "data": ... }` and every failure is
+`{ "error": { "code": "...", "message": "...", "details": [...] } }`.
+
+| Endpoint              | Request body                                     | Success                                                              | Errors                                                                                          |
+| --------------------- | ------------------------------------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
+| `POST /auth/register` | `name`, `email`, `password`, `roles[]`           | `201` `{ user }`                                                     | `400 VALIDATION_ERROR`, `409 EMAIL_ALREADY_REGISTERED`, `429 RATE_LIMITED`                      |
+| `POST /auth/login`    | `email`, `password`                              | `200` `{ user, accessToken, tokenType, expiresIn }` + refresh cookie | `400 VALIDATION_ERROR`, `401 INVALID_CREDENTIALS`, `403 ORIGIN_NOT_ALLOWED`, `429 RATE_LIMITED` |
+| `POST /auth/refresh`  | none (browser cookie) or `refreshToken` (native) | `200` same shape as login, with rotated tokens                       | `401 INVALID_REFRESH_TOKEN`, `403 CSRF_CHECK_FAILED`, `429 RATE_LIMITED`                        |
+| `POST /auth/logout`   | none (browser cookie) or `refreshToken` (native) | `204` no content                                                     | `403 CSRF_CHECK_FAILED`, `429 RATE_LIMITED`                                                     |
+| `GET /auth/me`        | none; `Authorization: Bearer <accessToken>`      | `200` `{ user }`                                                     | `401 INVALID_ACCESS_TOKEN`                                                                      |
+| `GET /health`         | none                                             | `200` `{ status: "ok" }`                                             |                                                                                                 |
+
+Field rules:
+
+- `name`: 2 to 100 characters.
+- `email`: valid address; stored trimmed and lowercased.
+- `password`: 10 to 128 characters with at least one lowercase letter, one uppercase letter
+  and one digit.
+- `roles`: one or both of `COACH` and `ATHLETE`.
+
+The `user` object is `{ id, name, email, roles, createdAt }`. Password hashes and session data
+are never returned.
+
+Native clients send `X-Client-Type: mobile` on login to receive `refreshToken` in the response
+body instead of a cookie.
+
+## Security
+
+The full rationale and the threat model are in
+[`docs/security/authentication.md`](docs/security/authentication.md). In short:
+
+- **Passwords** are hashed with Argon2id and never stored, logged or returned.
+- **Access tokens** are 15-minute JWTs verified with a pinned algorithm, issuer and audience.
+  They carry only the user id.
+- **Refresh tokens** are random 256-bit values. Only their SHA-256 hash is stored; they are
+  rotated on every use, and reuse of a rotated token revokes the whole session.
+- **Web clients** keep the access token in memory and receive the refresh token as an
+  `HttpOnly`, `Secure`, `SameSite=Strict` cookie. Nothing is written to `localStorage`.
+- **CSRF** is blocked by the SameSite cookie, an origin allowlist and a required custom
+  header.
+- **Login errors are generic**, with equalized timing, so they do not reveal whether an email
+  is registered.
+- **Rate limiting** protects the authentication endpoints.
+- **Helmet** sets secure HTTP headers; **CORS** uses an explicit allowlist from the
+  environment.
+- **All input** is validated with Zod; all queries are parameterized by Prisma.
+- **Errors** are handled centrally and never leak internals; logs redact credentials.
+- **Roles** are always read from the database, never trusted from the client.
+
+Known limitations (for example no email verification yet, registration reveals whether an
+email is taken) are listed openly in the security document.
+
+## Roadmap
+
+1. **Foundation and authentication** (this iteration, done).
+2. **Account hardening:** email verification, password reset, per-account throttling,
+   session management ("log out everywhere").
+3. **Coach-athlete relationships:** invitations, requests, approval, relationship-based
+   authorization.
+4. **Training management:** sports, workouts, reusable templates, assignment, athlete schedule.
+5. **Execution and feedback:** workout status, athlete feedback, coach review.
+6. **Mobile application:** authentication with secure storage, athlete schedule and feedback.
+7. **Infrastructure:** production container image, Terraform, AWS (ECS Fargate, RDS, S3,
+   Secrets Manager, CloudWatch), deployment pipeline.
+8. **Later:** push notifications, performance metrics, integrations such as Garmin and Strava.
+
+## Contributing
+
+1. Create a branch from `main`: `feat/<topic>`, `fix/<topic>` or `docs/<topic>`.
+2. Keep changes small and focused. Follow the existing layering: thin controllers, business
+   rules in services, database access in repositories, validation with Zod.
+3. Add or update tests for every behavior change. Authentication and authorization changes
+   need integration tests.
+4. Before pushing, run:
+
+   ```bash
+   pnpm format && pnpm lint && pnpm typecheck && pnpm test
+   ```
+
+5. Write commit messages in English using [Conventional Commits](https://www.conventionalcommits.org)
+   (`feat:`, `fix:`, `docs:`, `refactor:`, `test:`, `chore:`).
+6. Open a pull request describing what changed and why. CI must pass before merging.
+7. Never commit secrets or `.env` files. Document non-obvious decisions in `docs/`.

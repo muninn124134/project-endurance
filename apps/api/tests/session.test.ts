@@ -31,7 +31,9 @@ describe('POST /auth/refresh', () => {
 
   it('browser: rotates through the HttpOnly cookie without exposing the token', async () => {
     const { cookie } = await registerAndLoginBrowser();
-    const res = await asBrowser(api().post(`${AUTH}/refresh`)).set('Cookie', cookie).expect(200);
+    const res = await asBrowser(api().post(`${AUTH}/refresh`))
+      .set('Cookie', cookie)
+      .expect(200);
 
     expect(res.body.data.refreshToken).toBeUndefined();
     expect(refreshCookie(res.headers['set-cookie']).split(';')[0]).not.toBe(cookie);
@@ -68,9 +70,14 @@ describe('POST /auth/refresh', () => {
 
   it('lets only one of two concurrent uses of the same token succeed', async () => {
     const { refreshToken } = await registerAndLoginMobile();
-    const results = await Promise.all([refreshWithToken(refreshToken), refreshWithToken(refreshToken)]);
+    const results = await Promise.all([
+      refreshWithToken(refreshToken),
+      refreshWithToken(refreshToken),
+    ]);
     expect(results.filter((res) => res.status === 200).length).toBeLessThanOrEqual(1);
-    expect(await prisma.refreshSession.count({ where: { revokedAt: null } })).toBeLessThanOrEqual(1);
+    expect(await prisma.refreshSession.count({ where: { revokedAt: null } })).toBeLessThanOrEqual(
+      1,
+    );
   });
 
   it('rejects unknown and missing tokens', async () => {
@@ -99,13 +106,17 @@ describe('POST /auth/refresh', () => {
 describe('POST /auth/logout', () => {
   it('revokes the session and clears the cookie', async () => {
     const { cookie } = await registerAndLoginBrowser();
-    const res = await asBrowser(api().post(`${AUTH}/logout`)).set('Cookie', cookie).expect(204);
+    const res = await asBrowser(api().post(`${AUTH}/logout`))
+      .set('Cookie', cookie)
+      .expect(204);
 
     expect(refreshCookie(res.headers['set-cookie'])).toMatch(/ah_refresh=;/);
     const session = await prisma.refreshSession.findFirstOrThrow();
     expect(session.revokedAt).not.toBeNull();
     expect(session.revocationReason).toBe('LOGOUT');
-    await asBrowser(api().post(`${AUTH}/refresh`)).set('Cookie', cookie).expect(401);
+    await asBrowser(api().post(`${AUTH}/refresh`))
+      .set('Cookie', cookie)
+      .expect(401);
   });
 
   it('is a harmless no-op for an invalid or expired session', async () => {

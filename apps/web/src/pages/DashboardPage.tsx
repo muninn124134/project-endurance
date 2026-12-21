@@ -26,7 +26,9 @@ export function DashboardPage() {
         <p className="mt-1 text-sm text-slate-600">You are signed in to AthleteHub.</p>
       </div>
 
-      {profile.isError && <Alert>Could not refresh your profile. Showing the last known data.</Alert>}
+      {profile.isError && (
+        <Alert>Could not refresh your profile. Showing the last known data.</Alert>
+      )}
 
       <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
         <h2 className="text-sm font-semibold text-slate-900">Your account</h2>

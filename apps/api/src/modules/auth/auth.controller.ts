@@ -12,7 +12,8 @@ import type { ClientContext, IssuedSession } from './auth.types';
 
 const clientContext = (req: Request): ClientContext => ({ userAgent: req.get('user-agent') });
 
-const clearRefreshCookie = (res: Response) => res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieOptions);
+const clearRefreshCookie = (res: Response) =>
+  res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieOptions);
 
 /**
  * Browsers get the refresh token as an HttpOnly cookie and never see it in the body.

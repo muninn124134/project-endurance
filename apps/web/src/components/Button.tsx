@@ -11,7 +11,13 @@ const variants = {
     'border border-slate-300 bg-white text-slate-700 hover:bg-slate-50 focus-visible:outline-slate-400',
 };
 
-export function Button({ loading, variant = 'primary', className = '', children, ...button }: ButtonProps) {
+export function Button({
+  loading,
+  variant = 'primary',
+  className = '',
+  children,
+  ...button
+}: ButtonProps) {
   return (
     <button
       disabled={loading || button.disabled}

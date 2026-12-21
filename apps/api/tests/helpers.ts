@@ -23,7 +23,9 @@ export const asBrowser = (test: Test) =>
   test.set('Origin', TRUSTED_ORIGIN).set('X-Requested-With', 'XMLHttpRequest');
 
 export const register = (overrides: Record<string, unknown> = {}) =>
-  api().post(`${AUTH}/register`).send({ ...validUser, ...overrides });
+  api()
+    .post(`${AUTH}/register`)
+    .send({ ...validUser, ...overrides });
 
 const credentials = { email: validUser.email, password: validUser.password };
 
