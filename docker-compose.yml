@@ -19,5 +19,40 @@ services:
       timeout: 3s
       retries: 10
 
+  # The API as a production container. Not started by default:
+  #   docker compose --profile api up -d --build
+  migrate:
+    profiles: [api]
+    build: &api-build
+      context: .
+      dockerfile: apps/api/Dockerfile
+    image: endurance-api
+    command: ['npx', 'prisma', 'migrate', 'deploy']
+    environment: &api-database
+      DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB:-endurance}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    profiles: [api]
+    build: *api-build
+    image: endurance-api
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      <<: *api-database
+      NODE_ENV: production
+      PORT: 3000
+      # Production mode requires Secure cookies. Browsers accept them on http://localhost.
+      COOKIE_SECURE: 'true'
+    ports:
+      - '127.0.0.1:${PORT:-3000}:3000'
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+
 volumes:
   postgres_data:

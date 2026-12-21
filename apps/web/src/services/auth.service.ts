@@ -1,4 +1,10 @@
-import type { AuthSession, LoginInput, RegisterInput, UserProfile } from '@endurance/shared';
+import type {
+  AuthSession,
+  ChangePasswordInput,
+  LoginInput,
+  RegisterInput,
+  UserProfile,
+} from '@endurance/shared';
 import { apiRequest, postJson, setAccessToken } from './api-client';
 
 export const authService = {
@@ -16,6 +22,15 @@ export const authService = {
     } finally {
       setAccessToken(null);
     }
+  },
+
+  /** Every other session of the account is revoked; this one continues with fresh tokens. */
+  async changePassword(input: ChangePasswordInput): Promise<void> {
+    const session = await apiRequest<AuthSession>('/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+    setAccessToken(session.accessToken);
   },
 
   getProfile: async () => (await apiRequest<{ user: UserProfile }>('/auth/me')).user,

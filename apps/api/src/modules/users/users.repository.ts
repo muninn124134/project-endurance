@@ -17,6 +17,10 @@ export const usersRepository = {
 
   findById: (id: string) => prisma.user.findUnique({ where: { id }, include: withRoles }),
 
+  findTokenVersion: async (id: string): Promise<number | null> =>
+    (await prisma.user.findUnique({ where: { id }, select: { tokenVersion: true } }))
+      ?.tokenVersion ?? null,
+
   create: ({ roles, ...user }: NewUser) =>
     prisma.user.create({
       data: { ...user, roles: { create: roles.map((role) => ({ role })) } },

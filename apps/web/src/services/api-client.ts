@@ -3,14 +3,35 @@ import type { ApiErrorBody, AuthSession } from '@endurance/shared';
 const API_BASE_URL: string = import.meta.env.VITE_API_URL ?? '/api/v1';
 
 /**
- * The access token lives only in this module's memory: never in localStorage, sessionStorage
- * or a readable cookie. It is lost on reload and restored through the HttpOnly refresh cookie.
+ * The access token lives only in this module's memory: no token is ever written to
+ * localStorage, sessionStorage or a readable cookie. It is lost on reload and restored through the HttpOnly refresh cookie.
  */
 let accessToken: string | null = null;
 let onSessionExpired: () => void = () => {};
 
+/**
+ * A non-secret flag saying "this browser probably has a session". It only decides whether a
+ * session restore is worth attempting on page load, so signed-out visitors do not trigger a
+ * pointless (and failing) refresh request. It grants nothing: the HttpOnly cookie does.
+ */
+const SESSION_HINT_KEY = 'ep_has_session';
+
+export function hasSessionHint(): boolean {
+  try {
+    return localStorage.getItem(SESSION_HINT_KEY) !== null;
+  } catch {
+    return true; // storage unavailable: fall back to always trying
+  }
+}
+
 export const setAccessToken = (token: string | null) => {
   accessToken = token;
+  try {
+    if (token) localStorage.setItem(SESSION_HINT_KEY, '1');
+    else localStorage.removeItem(SESSION_HINT_KEY);
+  } catch {
+    // storage unavailable: the hint is only an optimization
+  }
 };
 export const setSessionExpiredHandler = (handler: () => void) => {
   onSessionExpired = handler;
@@ -72,7 +93,7 @@ export function refreshSession(): Promise<AuthSession> {
     navigator.locks ? navigator.locks.request('endurance-auth-refresh', run) : run()
   )
     .then((session) => {
-      accessToken = session.accessToken;
+      setAccessToken(session.accessToken);
       return session;
     })
     .finally(() => {
@@ -90,7 +111,7 @@ export async function apiRequest<T>(path: string, init: RequestInit = {}): Promi
     try {
       await refreshSession();
     } catch {
-      accessToken = null;
+      setAccessToken(null);
       onSessionExpired();
       throw error;
     }

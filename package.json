@@ -8,6 +8,7 @@
     "node": ">=22.12"
   },
   "scripts": {
+    "postinstall": "pnpm --filter @endurance/api db:generate",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
     "db:migrate": "pnpm --filter @endurance/api db:migrate",

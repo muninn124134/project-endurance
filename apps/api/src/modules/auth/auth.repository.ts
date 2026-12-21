@@ -35,6 +35,25 @@ export const authRepository = {
       return true;
     }),
 
+  /**
+   * Atomically: stores the new hash, invalidates every access token (token version) and every
+   * refresh session of the user, and creates the one session that survives.
+   */
+  changePassword: (userId: string, passwordHash: string, survivingSession: NewRefreshSession) =>
+    prisma.$transaction(async (tx) => {
+      const user = await tx.user.update({
+        where: { id: userId },
+        data: { passwordHash, tokenVersion: { increment: 1 } },
+        include: withRoles,
+      });
+      await tx.refreshSession.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date(), revocationReason: 'PASSWORD_CHANGED' },
+      });
+      await tx.refreshSession.create({ data: survivingSession });
+      return user;
+    }),
+
   revokeFamily: (familyId: string, reason: SessionRevocationReason) =>
     prisma.refreshSession.updateMany({
       where: { familyId, revokedAt: null },

@@ -1,0 +1,17 @@
+**/node_modules
+**/dist
+**/coverage
+.git
+.github
+.claude
+.env
+.env.*
+docs
+infrastructure
+apps/api/src/generated
+apps/api/tests
+apps/web/src
+apps/web/e2e
+apps/mobile/src
+apps/mobile/assets
+**/*.md

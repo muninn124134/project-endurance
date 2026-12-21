@@ -55,6 +55,7 @@ export const refreshWithToken = (refreshToken: string) =>
 
 beforeEach(async () => {
   await prisma.user.deleteMany(); // cascades to roles and sessions
+  await prisma.rateLimit.deleteMany();
 });
 
 afterAll(async () => {

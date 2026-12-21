@@ -4,13 +4,18 @@ import { csrfProtection } from '../../middlewares/csrf';
 import { createRateLimiter } from '../../middlewares/rate-limit';
 import { validateBody } from '../../middlewares/validate';
 import { authController } from './auth.controller';
-import { loginSchema, refreshTokenBodySchema, registerSchema } from './auth.schema';
+import {
+  changePasswordSchema,
+  loginSchema,
+  refreshTokenBodySchema,
+  registerSchema,
+} from './auth.schema';
 
 export function createAuthRouter(credentialAttemptLimit: number): Router {
   const router = Router();
   // Strict for endpoints that accept a password; looser for token maintenance.
-  const credentialLimiter = createRateLimiter(credentialAttemptLimit);
-  const sessionLimiter = createRateLimiter(credentialAttemptLimit * 10);
+  const credentialLimiter = createRateLimiter('credentials', credentialAttemptLimit);
+  const sessionLimiter = createRateLimiter('session', credentialAttemptLimit * 10);
 
   router.use((_req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -44,6 +49,14 @@ export function createAuthRouter(credentialAttemptLimit: number): Router {
     csrfProtection,
     validateBody(refreshTokenBodySchema),
     authController.logout,
+  );
+  router.post(
+    '/change-password',
+    credentialLimiter,
+    csrfProtection,
+    authenticate,
+    validateBody(changePasswordSchema),
+    authController.changePassword,
   );
   router.get('/me', authenticate, authController.me);
 

@@ -12,6 +12,8 @@ import type { ClientContext, IssuedSession } from './auth.types';
 
 const clientContext = (req: Request): ClientContext => ({ userAgent: req.get('user-agent') });
 
+const isNativeClient = (req: Request) => req.get(CLIENT_TYPE_HEADER) === MOBILE_CLIENT_TYPE;
+
 const clearRefreshCookie = (res: Response) =>
   res.clearCookie(REFRESH_COOKIE_NAME, refreshCookieOptions);
 
@@ -45,7 +47,13 @@ export const authController = {
 
   async login(req: Request, res: Response) {
     const session = await authService.login(req.body, clientContext(req));
-    sendSession(res, session, req.get(CLIENT_TYPE_HEADER) === MOBILE_CLIENT_TYPE);
+    sendSession(res, session, isNativeClient(req));
+  },
+
+  async changePassword(req: Request, res: Response) {
+    if (!req.auth) throw unauthorized();
+    const session = await authService.changePassword(req.auth.userId, req.body, clientContext(req));
+    sendSession(res, session, isNativeClient(req));
   },
 
   async refresh(req: Request, res: Response) {

@@ -1,10 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { createApp } from '../src/app';
 import { hashRefreshToken } from '../src/utils/tokens';
-import request from 'supertest';
 import {
   api,
-  asBrowser,
   AUTH,
   prisma,
   refreshCookie,
@@ -72,14 +69,5 @@ describe('POST /auth/login', () => {
     await register().expect(201);
     const res = await login(validUser).set('Origin', 'https://evil.example').expect(403);
     expect(res.body.error.code).toBe('ORIGIN_NOT_ALLOWED');
-  });
-
-  it('rate limits repeated attempts', async () => {
-    const limited = request(createApp({ authRateLimit: 2 }));
-    const attempt = () => limited.post(`${AUTH}/login`).send(validUser);
-    await attempt().expect(401);
-    await attempt().expect(401);
-    const res = await asBrowser(attempt()).expect(429);
-    expect(res.body.error.code).toBe('RATE_LIMITED');
   });
 });

@@ -60,13 +60,17 @@ None of the items in this section exist yet.
 - pnpm monorepo with strict TypeScript, ESLint, Prettier and a CI pipeline (GitHub Actions).
 - PostgreSQL through Docker Compose, Prisma schema and migrations.
 - Authentication API: registration, login, access tokens, refresh token rotation with reuse
-  detection, logout and an authenticated profile endpoint.
-- Security middleware: Helmet, CORS allowlist, rate limiting, CSRF protection, input
-  validation, centralized error handling, environment validation.
+  detection, logout, password change and an authenticated profile endpoint.
+- Security middleware: Helmet, CORS allowlist, rate limiting with counters stored in
+  PostgreSQL (shared by every API instance), CSRF protection, input validation, centralized
+  error handling, environment validation.
 - Web application: login page, registration page, protected routes, basic dashboard showing
-  the user's name and roles, logout, automatic access-token refresh and expired-session
-  handling.
-- 38 integration tests (Vitest + Supertest) running against a real, isolated PostgreSQL
+  the user's name and roles, password change, logout, automatic access-token refresh and
+  expired-session handling.
+- Production build of the API (single bundled file) and a multi-stage `Dockerfile`. The
+  bundle and the production-only package were run and tested locally; **the Docker image
+  itself has not been built yet** (it is built by CI on the first push).
+- 47 integration tests (Vitest + Supertest) running against a real, isolated PostgreSQL
   database.
 
 ### Planned functionality
@@ -84,7 +88,6 @@ application has never been deployed.
 - AWS ECS Fargate (API), RDS PostgreSQL, S3, Secrets Manager and CloudWatch.
 - Terraform for infrastructure as code.
 - Deployment stage in GitHub Actions.
-- Production container image for the API.
 
 ## Technology stack
 
@@ -120,14 +123,14 @@ application has never been deployed.
 
 ### Tooling
 
-| Technology         | Purpose                                                  |
-| ------------------ | -------------------------------------------------------- |
-| pnpm workspaces    | Monorepo management                                      |
-| Docker Compose     | Local PostgreSQL                                         |
-| Vitest + Supertest | Integration tests against the real HTTP app and database |
-| Playwright         | End-to-end tests (configured, first spec written)        |
-| ESLint + Prettier  | Static analysis and formatting                           |
-| GitHub Actions     | Continuous integration                                   |
+| Technology              | Purpose                                                  |
+| ----------------------- | -------------------------------------------------------- |
+| pnpm workspaces         | Monorepo management                                      |
+| Docker + Docker Compose | Local PostgreSQL; production image of the API            |
+| Vitest + Supertest      | Integration tests against the real HTTP app and database |
+| Playwright              | End-to-end tests (configured, first spec written)        |
+| ESLint + Prettier       | Static analysis and formatting                           |
+| GitHub Actions          | Continuous integration                                   |
 
 ## Architecture
 
@@ -263,7 +266,7 @@ flowchart TD
 │   │   ├── prisma/           Schema and migrations
 │   │   ├── src/
 │   │   │   ├── config/       Environment validation, logger, cookie settings
-│   │   │   ├── database/     Prisma client
+│   │   │   ├── database/     Prisma client, rate-limit store
 │   │   │   ├── errors/       AppError and helpers
 │   │   │   ├── middlewares/  Authentication, CSRF, rate limit, validation, error handler
 │   │   │   ├── modules/
@@ -272,7 +275,8 @@ flowchart TD
 │   │   │   ├── utils/        Password hashing, token helpers
 │   │   │   ├── app.ts        Express application factory
 │   │   │   └── server.ts     Process entry point
-│   │   └── tests/            Integration tests
+│   │   ├── tests/            Integration tests
+│   │   └── Dockerfile        Production image of the API
 │   ├── web/                  React application
 │   │   ├── e2e/              Playwright specs
 │   │   └── src/
@@ -280,7 +284,7 @@ flowchart TD
 │   │       ├── contexts/     AuthContext (session state)
 │   │       ├── hooks/        useAuth, useFormSubmit
 │   │       ├── layouts/      Public and authenticated page shells
-│   │       ├── pages/        Login, Register, Dashboard
+│   │       ├── pages/        Login, Register, Dashboard, Change password
 │   │       ├── routes/       Route table and guards
 │   │       └── services/     API client and auth service
 │   └── mobile/               Expo application shell (no features yet)
@@ -385,16 +389,26 @@ The tests apply the migrations to `endurance_test` and run against it. They neve
 development database, and they refuse to run if `TEST_DATABASE_URL` does not point to a
 database whose name ends in `_test`.
 
+### Running the API as a container (optional)
+
+```bash
+docker compose --profile api up -d --build
+```
+
+This builds the production image from `apps/api/Dockerfile`, applies the migrations in a
+one-off container and starts the API on <http://localhost:3000> in production mode. To build
+the image alone: `docker build -f apps/api/Dockerfile -t endurance-api .`
+
 ### Other commands
 
-| Command           | What it does                                      |
-| ----------------- | ------------------------------------------------- |
-| `pnpm lint`       | ESLint across the monorepo                        |
-| `pnpm typecheck`  | TypeScript check for every package                |
-| `pnpm format`     | Format with Prettier                              |
-| `pnpm build`      | Type-check and build the web application          |
-| `pnpm db:down`    | Stop PostgreSQL (data is kept in a Docker volume) |
-| `pnpm dev:mobile` | Start the Expo dev server for the mobile shell    |
+| Command           | What it does                                             |
+| ----------------- | -------------------------------------------------------- |
+| `pnpm lint`       | ESLint across the monorepo                               |
+| `pnpm typecheck`  | TypeScript check for every package                       |
+| `pnpm format`     | Format with Prettier                                     |
+| `pnpm build`      | Type-check and build the web application, bundle the API |
+| `pnpm db:down`    | Stop PostgreSQL (data is kept in a Docker volume)        |
+| `pnpm dev:mobile` | Start the Expo dev server for the mobile shell           |
 
 ## API documentation
 
@@ -404,14 +418,15 @@ Base URL: `http://localhost:3000/api/v1`. Full reference with examples:
 Every success response is `{ "data": ... }` and every failure is
 `{ "error": { "code": "...", "message": "...", "details": [...] } }`.
 
-| Endpoint              | Request body                                     | Success                                                              | Errors                                                                                          |
-| --------------------- | ------------------------------------------------ | -------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
-| `POST /auth/register` | `name`, `email`, `password`, `roles[]`           | `201` `{ user }`                                                     | `400 VALIDATION_ERROR`, `409 EMAIL_ALREADY_REGISTERED`, `429 RATE_LIMITED`                      |
-| `POST /auth/login`    | `email`, `password`                              | `200` `{ user, accessToken, tokenType, expiresIn }` + refresh cookie | `400 VALIDATION_ERROR`, `401 INVALID_CREDENTIALS`, `403 ORIGIN_NOT_ALLOWED`, `429 RATE_LIMITED` |
-| `POST /auth/refresh`  | none (browser cookie) or `refreshToken` (native) | `200` same shape as login, with rotated tokens                       | `401 INVALID_REFRESH_TOKEN`, `403 CSRF_CHECK_FAILED`, `429 RATE_LIMITED`                        |
-| `POST /auth/logout`   | none (browser cookie) or `refreshToken` (native) | `204` no content                                                     | `403 CSRF_CHECK_FAILED`, `429 RATE_LIMITED`                                                     |
-| `GET /auth/me`        | none; `Authorization: Bearer <accessToken>`      | `200` `{ user }`                                                     | `401 INVALID_ACCESS_TOKEN`                                                                      |
-| `GET /health`         | none                                             | `200` `{ status: "ok" }`                                             |                                                                                                 |
+| Endpoint                     | Request body                                                            | Success                                                              | Errors                                                                                                 |
+| ---------------------------- | ----------------------------------------------------------------------- | -------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------ |
+| `POST /auth/register`        | `name`, `email`, `password`, `roles[]`                                  | `201` `{ user }`                                                     | `400 VALIDATION_ERROR`, `409 EMAIL_ALREADY_REGISTERED`, `429 RATE_LIMITED`                             |
+| `POST /auth/login`           | `email`, `password`                                                     | `200` `{ user, accessToken, tokenType, expiresIn }` + refresh cookie | `400 VALIDATION_ERROR`, `401 INVALID_CREDENTIALS`, `403 ORIGIN_NOT_ALLOWED`, `429 RATE_LIMITED`        |
+| `POST /auth/refresh`         | none (browser cookie) or `refreshToken` (native)                        | `200` same shape as login, with rotated tokens                       | `401 INVALID_REFRESH_TOKEN`, `403 CSRF_CHECK_FAILED`, `429 RATE_LIMITED`                               |
+| `POST /auth/logout`          | none (browser cookie) or `refreshToken` (native)                        | `204` no content                                                     | `403 CSRF_CHECK_FAILED`, `429 RATE_LIMITED`                                                            |
+| `POST /auth/change-password` | `currentPassword`, `newPassword`; `Authorization: Bearer <accessToken>` | `200` same shape as login; every other session is revoked            | `400 VALIDATION_ERROR`, `400 INVALID_CURRENT_PASSWORD`, `401 INVALID_ACCESS_TOKEN`, `429 RATE_LIMITED` |
+| `GET /auth/me`               | none; `Authorization: Bearer <accessToken>`                             | `200` `{ user }`                                                     | `401 INVALID_ACCESS_TOKEN`                                                                             |
+| `GET /health`                | none                                                                    | `200` `{ status: "ok" }`                                             |                                                                                                        |
 
 Field rules:
 
@@ -434,16 +449,19 @@ The full rationale and the threat model are in
 
 - **Passwords** are hashed with Argon2id and never stored, logged or returned.
 - **Access tokens** are 15-minute JWTs verified with a pinned algorithm, issuer and audience.
-  They carry only the user id.
+  They carry only the user id and a token version, and stop working the moment the password
+  changes.
 - **Refresh tokens** are random 256-bit values. Only their SHA-256 hash is stored; they are
   rotated on every use, and reuse of a rotated token revokes the whole session.
 - **Web clients** keep the access token in memory and receive the refresh token as an
-  `HttpOnly`, `Secure`, `SameSite=Strict` cookie. Nothing is written to `localStorage`.
+  `HttpOnly`, `Secure`, `SameSite=Strict` cookie. No token is ever written to `localStorage`.
 - **CSRF** is blocked by the SameSite cookie, an origin allowlist and a required custom
   header.
 - **Login errors are generic**, with equalized timing, so they do not reveal whether an email
   is registered.
-- **Rate limiting** protects the authentication endpoints.
+- **Rate limiting** protects the authentication endpoints; its counters live in PostgreSQL, so
+  they survive restarts and are shared between API instances.
+- **Changing the password** signs the account out of every other device.
 - **Helmet** sets secure HTTP headers; **CORS** uses an explicit allowlist from the
   environment.
 - **All input** is validated with Zod; all queries are parameterized by Prisma.
@@ -456,14 +474,14 @@ email is taken) are listed openly in the security document.
 ## Roadmap
 
 1. **Foundation and authentication** (this iteration, done).
-2. **Account hardening:** email verification, password reset, per-account throttling,
-   session management ("log out everywhere").
+2. **Account hardening:** email verification, password reset by email, per-account
+   throttling, session management ("log out everywhere").
 3. **Coach-athlete relationships:** invitations, requests, approval, relationship-based
    authorization.
 4. **Training management:** sports, workouts, reusable templates, assignment, athlete schedule.
 5. **Execution and feedback:** workout status, athlete feedback, coach review.
 6. **Mobile application:** authentication with secure storage, athlete schedule and feedback.
-7. **Infrastructure:** production container image, Terraform, AWS (ECS Fargate, RDS, S3,
+7. **Infrastructure:** Terraform, AWS (ECS Fargate, RDS, S3,
    Secrets Manager, CloudWatch), deployment pipeline.
 8. **Later:** push notifications, performance metrics, integrations such as Garmin and Strava.
 

@@ -58,6 +58,7 @@ erDiagram
         varchar name
         varchar email UK "lowercase, CHECK constraint"
         text password_hash "Argon2id"
+        int token_version "invalidates access tokens"
         timestamptz created_at
         timestamptz updated_at
     }
@@ -73,9 +74,14 @@ erDiagram
         uuid family_id "one per login"
         timestamptz expires_at
         timestamptz revoked_at "null while active"
-        enum revocation_reason "ROTATED | LOGOUT | REUSE_DETECTED"
+        enum revocation_reason "ROTATED | LOGOUT | REUSE_DETECTED | PASSWORD_CHANGED"
         varchar user_agent
         timestamptz created_at
+    }
+    rate_limits {
+        varchar key PK "limiter name + client IP"
+        int hits
+        timestamptz reset_at
     }
 ```
 
@@ -90,17 +96,20 @@ erDiagram
 
 ## Decisions worth knowing
 
-| Decision                                        | Why                                                                                                                                                                                                           |
-| ----------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Validation schemas live in `packages/shared`    | The API and the web form validate with the _same_ Zod schema, so client and server rules cannot drift. `auth.schema.ts` re-exports them to keep the module layout conventional.                               |
-| Shared package is consumed as TypeScript source | No build step or watch process between packages. Vite and `tsx` compile it on the fly.                                                                                                                        |
-| The API runs with `tsx`, with no compile step   | Enough for development and tests. A production bundle and Dockerfile belong to the deployment phase and will be added with it.                                                                                |
-| Roles are not inside the JWT                    | Authorization always reflects the current database state; see the security document.                                                                                                                          |
-| One root `.env`                                 | Docker Compose, the API and the Prisma CLI read the same file, so there is one place to configure. Tests ignore it and receive their own environment from `vitest.config.ts`.                                 |
-| Tests use a real PostgreSQL database            | The token lifecycle is mostly database behavior (unique constraints, conditional updates, transactions); mocking it would test nothing. The test database must be named `*_test` or the suite refuses to run. |
-| Vite dev proxy for `/api`                       | The browser sees one origin in development, so the `SameSite=Strict` cookie behaves exactly as in a same-site production deployment.                                                                          |
-| Prisma pinned to 7.10.1                         | At the time of writing the npm `latest` tag of the `prisma` CLI pointed to an 8.0 release candidate while `@prisma/client` was 7.10.1. Both are pinned to the same stable version.                            |
-| React Router 7                                  | Version 8 requires a newer Node.js than the project baseline (22.12).                                                                                                                                         |
+| Decision                                                      | Why                                                                                                                                                                                                                              |
+| ------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Validation schemas live in `packages/shared`                  | The API and the web form validate with the _same_ Zod schema, so client and server rules cannot drift. `auth.schema.ts` re-exports them to keep the module layout conventional.                                                  |
+| Shared package is consumed as TypeScript source               | No build step or watch process between packages. Vite and `tsx` compile it on the fly.                                                                                                                                           |
+| Development runs with `tsx`; production runs one bundled file | `pnpm build` bundles the API and the shared package into `dist/server.js` with esbuild, leaving `node_modules` external. `pnpm deploy --prod` then assembles the production-only package the Docker image is made of.            |
+| Roles are not inside the JWT                                  | Authorization always reflects the current database state; see the security document.                                                                                                                                             |
+| One root `.env`                                               | Docker Compose, the API and the Prisma CLI read the same file, so there is one place to configure. Tests ignore it and receive their own environment from `vitest.config.ts`.                                                    |
+| Tests use a real PostgreSQL database                          | The token lifecycle is mostly database behavior (unique constraints, conditional updates, transactions); mocking it would test nothing. The test database must be named `*_test` or the suite refuses to run.                    |
+| Vite dev proxy for `/api`                                     | The browser sees one origin in development, so the `SameSite=Strict` cookie behaves exactly as in a same-site production deployment.                                                                                             |
+| Prisma pinned to 7.10.1                                       | At the time of writing the npm `latest` tag of the `prisma` CLI pointed to an 8.0 release candidate while `@prisma/client` was 7.10.1. Both are pinned to the same stable version.                                               |
+| Rate-limit counters in PostgreSQL, not Redis                  | No new infrastructure for five endpoints. The store implements the `express-rate-limit` interface in one file (`database/rate-limit-store.ts`), so swapping it is local.                                                         |
+| Database session pinned to UTC                                | The driver sends timestamps without an offset; a server whose default zone is not UTC would shift stored instants and disagree with SQL `now()`. Found on a developer machine, fixed at the connection.                          |
+| Migrations are never run at startup                           | The image runs `node dist/server.js` only. `prisma migrate deploy` is an explicit one-off step (a separate Compose service locally, a separate task in a future deployment), so several instances starting together cannot race. |
+| React Router 7                                                | Version 8 requires a newer Node.js than the project baseline (22.12).                                                                                                                                                            |
 
 ## Deviations from the originally proposed structure
 

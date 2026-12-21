@@ -30,10 +30,10 @@ describe('GET /auth/me', () => {
     });
   });
 
-  it('puts nothing but standard claims in the access token', async () => {
+  it('puts no personal data in the access token', async () => {
     const { accessToken, user } = await registerAndLoginMobile();
     const payload = jwt.decode(accessToken) as Record<string, unknown>;
-    expect(Object.keys(payload).sort()).toEqual(['aud', 'exp', 'iat', 'iss', 'sub']);
+    expect(Object.keys(payload).sort()).toEqual(['aud', 'exp', 'iat', 'iss', 'sub', 'ver']);
     expect(payload.sub).toBe(user.id);
   });
 
@@ -48,16 +48,22 @@ describe('GET /auth/me', () => {
 
     await me('garbage').expect(401);
     await api().get(`${AUTH}/me`).set('Authorization', 'Basic abc').expect(401);
-    await me(jwt.sign({}, 'x'.repeat(48), jwtOptions(sub))).expect(401); // wrong secret
-    await me(jwt.sign({}, '', { ...jwtOptions(sub), algorithm: 'none' })).expect(401);
-    await me(jwt.sign({}, secret(), jwtOptions({ ...sub, algorithm: 'HS512' }))).expect(401);
-    await me(jwt.sign({}, secret(), jwtOptions({ ...sub, audience: 'other' }))).expect(401);
-    await me(jwt.sign({}, secret(), jwtOptions({ ...sub, issuer: 'other' }))).expect(401);
+    await me(jwt.sign({ ver: 0 }, 'x'.repeat(48), jwtOptions(sub))).expect(401); // wrong secret
+    await me(jwt.sign({ ver: 0 }, '', { ...jwtOptions(sub), algorithm: 'none' })).expect(401);
+    await me(jwt.sign({ ver: 0 }, secret(), jwtOptions({ ...sub, algorithm: 'HS512' }))).expect(
+      401,
+    );
+    await me(jwt.sign({ ver: 0 }, secret(), jwtOptions({ ...sub, audience: 'other' }))).expect(401);
+    await me(jwt.sign({ ver: 0 }, secret(), jwtOptions({ ...sub, issuer: 'other' }))).expect(401);
   });
 
   it('rejects an expired access token', async () => {
     const { user } = await registerAndLoginMobile();
-    const expired = jwt.sign({}, secret(), jwtOptions({ subject: user.id, expiresIn: -10 }));
+    const expired = jwt.sign(
+      { ver: 0 },
+      secret(),
+      jwtOptions({ subject: user.id, expiresIn: -10 }),
+    );
     await me(expired).expect(401);
   });
 

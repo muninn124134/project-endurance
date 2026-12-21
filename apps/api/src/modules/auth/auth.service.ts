@@ -3,13 +3,13 @@ import type { UserProfile } from '@endurance/shared';
 import { REFRESH_TOKEN_TTL_MS } from '../../config/cookies';
 import { env } from '../../config/env';
 import { logger } from '../../config/logger';
-import { unauthorized } from '../../errors/app-error';
+import { AppError, unauthorized } from '../../errors/app-error';
 import { hashPassword, verifyAgainstDummy, verifyPassword } from '../../utils/password';
 import { generateRefreshToken, hashRefreshToken, signAccessToken } from '../../utils/tokens';
-import { usersRepository } from '../users/users.repository';
+import { usersRepository, type UserWithRoles } from '../users/users.repository';
 import { toUserProfile, usersService } from '../users/users.service';
 import { authRepository, type NewRefreshSession } from './auth.repository';
-import type { LoginInput, RegisterInput } from './auth.schema';
+import type { ChangePasswordInput, LoginInput, RegisterInput } from './auth.schema';
 import type { ClientContext, IssuedSession } from './auth.types';
 
 // One generic error for every credential failure: never reveals whether the email exists.
@@ -30,9 +30,9 @@ function newRefreshSession(userId: string, familyId: string, context: ClientCont
   return { refreshToken, record };
 }
 
-const toIssuedSession = (user: UserProfile, refreshToken: string): IssuedSession => ({
-  user,
-  accessToken: signAccessToken(user.id),
+const toIssuedSession = (user: UserWithRoles, refreshToken: string): IssuedSession => ({
+  user: toUserProfile(user),
+  accessToken: signAccessToken({ userId: user.id, tokenVersion: user.tokenVersion }),
   tokenType: 'Bearer',
   expiresIn: env.ACCESS_TOKEN_TTL_SECONDS,
   refreshToken,
@@ -54,7 +54,7 @@ export const authService = {
     // Every login starts a new token family.
     const { refreshToken, record } = newRefreshSession(user.id, randomUUID(), context);
     await authRepository.createSession(record);
-    return toIssuedSession(toUserProfile(user), refreshToken);
+    return toIssuedSession(user, refreshToken);
   },
 
   async refresh(presentedToken: string, context: ClientContext): Promise<IssuedSession> {
@@ -77,7 +77,31 @@ export const authService = {
       await this.revokeCompromisedFamily(session.familyId, session.userId);
       throw invalidRefreshToken();
     }
-    return toIssuedSession(toUserProfile(session.user), refreshToken);
+    return toIssuedSession(session.user, refreshToken);
+  },
+
+  /**
+   * Signs the user out everywhere except the client making the change, which receives a
+   * brand-new session. Anyone who knew the old password loses access immediately.
+   */
+  async changePassword(
+    userId: string,
+    { currentPassword, newPassword }: ChangePasswordInput,
+    context: ClientContext,
+  ): Promise<IssuedSession> {
+    const user = await usersRepository.findById(userId);
+    if (!user) throw unauthorized();
+    if (!(await verifyPassword(user.passwordHash, currentPassword))) {
+      throw new AppError(400, 'INVALID_CURRENT_PASSWORD', 'Current password is incorrect');
+    }
+
+    const { refreshToken, record } = newRefreshSession(user.id, randomUUID(), context);
+    const updatedUser = await authRepository.changePassword(
+      user.id,
+      await hashPassword(newPassword),
+      record,
+    );
+    return toIssuedSession(updatedUser, refreshToken);
   },
 
   /** Idempotent: an unknown or already-invalid token is a no-op. */

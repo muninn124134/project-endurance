@@ -4,9 +4,17 @@ import { env } from '../config/env';
 
 const JWT_ALGORITHM = 'HS256';
 
-/** The payload carries only the subject. Roles are always read from the database. */
-export function signAccessToken(userId: string): string {
-  return jwt.sign({}, env.JWT_ACCESS_SECRET, {
+export interface AccessTokenClaims {
+  userId: string;
+  tokenVersion: number;
+}
+
+/**
+ * The payload carries the subject and the user's token version, nothing else.
+ * Roles are always read from the database.
+ */
+export function signAccessToken({ userId, tokenVersion }: AccessTokenClaims): string {
+  return jwt.sign({ ver: tokenVersion }, env.JWT_ACCESS_SECRET, {
     algorithm: JWT_ALGORITHM,
     subject: userId,
     issuer: env.JWT_ISSUER,
@@ -15,15 +23,17 @@ export function signAccessToken(userId: string): string {
   });
 }
 
-/** Returns the user id, or null for any invalid, expired or tampered token. */
-export function verifyAccessToken(token: string): string | null {
+/** Returns the claims, or null for any invalid, expired or tampered token. */
+export function verifyAccessToken(token: string): AccessTokenClaims | null {
   try {
     const payload = jwt.verify(token, env.JWT_ACCESS_SECRET, {
       algorithms: [JWT_ALGORITHM], // explicit allowlist: rejects "none" and algorithm confusion
       issuer: env.JWT_ISSUER,
       audience: env.JWT_AUDIENCE,
     });
-    return typeof payload === 'object' && typeof payload.sub === 'string' ? payload.sub : null;
+    if (typeof payload !== 'object' || typeof payload.sub !== 'string') return null;
+    if (typeof payload.ver !== 'number') return null;
+    return { userId: payload.sub, tokenVersion: payload.ver };
   } catch {
     return null;
   }

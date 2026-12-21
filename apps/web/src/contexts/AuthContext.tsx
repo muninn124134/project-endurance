@@ -1,7 +1,13 @@
 import type { LoginInput, RegisterInput, UserProfile } from '@endurance/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
-import { refreshSession, setSessionExpiredHandler } from '../services/api-client';
+import {
+  ApiError,
+  hasSessionHint,
+  refreshSession,
+  setAccessToken,
+  setSessionExpiredHandler,
+} from '../services/api-client';
 import { authService } from '../services/auth.service';
 
 export interface AuthContextValue {
@@ -21,11 +27,16 @@ export const AuthContext = createContext<AuthContextValue | null>(null);
 const SESSION_KEY = ['auth', 'session'];
 
 /** On page load there is no access token in memory: try to restore it from the refresh cookie. */
-const restoreSession = (): Promise<UserProfile | null> =>
-  refreshSession().then(
-    (session) => session.user,
-    () => null,
-  );
+async function restoreSession(): Promise<UserProfile | null> {
+  if (!hasSessionHint()) return null;
+  try {
+    return (await refreshSession()).user;
+  } catch (error) {
+    // The session is really gone: stop trying on future page loads.
+    if (error instanceof ApiError && error.status === 401) setAccessToken(null);
+    return null;
+  }
+}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();

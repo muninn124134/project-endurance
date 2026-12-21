@@ -11,6 +11,7 @@ failures in `{ "error": { "code", "message", "details?" } }`.
 | ------ | -------------------------- | ---------------------------------------------------------- |
 | 400    | `VALIDATION_ERROR`         | Body failed validation; `details` lists each field problem |
 | 400    | `BAD_REQUEST`              | Malformed JSON                                             |
+| 400    | `INVALID_CURRENT_PASSWORD` | The current password sent to change-password is wrong      |
 | 401    | `INVALID_CREDENTIALS`      | Wrong email or password (deliberately not distinguished)   |
 | 401    | `INVALID_ACCESS_TOKEN`     | Access token missing, malformed, forged or expired         |
 | 401    | `INVALID_REFRESH_TOKEN`    | Refresh token missing, unknown, expired, revoked or reused |
@@ -129,6 +130,25 @@ endpoint is idempotent and reveals nothing about token validity).
 
 Errors: `403 CSRF_CHECK_FAILED`, `403 ORIGIN_NOT_ALLOWED`, `429 RATE_LIMITED`.
 
+## POST /auth/change-password
+
+Requires `Authorization: Bearer <accessToken>`.
+
+```json
+{ "currentPassword": "...", "newPassword": "<10-128 chars, upper + lower + digit>" }
+```
+
+Every refresh session and every access token of the account is invalidated, including the
+ones used for this request. The response is a **new session** for the calling client, in the
+same shape as the login response (new cookie for browsers; new `refreshToken` in the body
+for native clients sending `X-Client-Type: mobile`). Replace the stored tokens with it.
+
+**200 OK**: same shape as the login response.
+
+Errors: `400 VALIDATION_ERROR` (weak new password, or same as the current one),
+`400 INVALID_CURRENT_PASSWORD`, `401 INVALID_ACCESS_TOKEN`, `403 CSRF_CHECK_FAILED`,
+`429 RATE_LIMITED`.
+
 ## GET /auth/me
 
 Requires `Authorization: Bearer <accessToken>`.
@@ -149,7 +169,8 @@ Requires `Authorization: Bearer <accessToken>`.
 }
 ```
 
-Errors: `401 INVALID_ACCESS_TOKEN`, `401 UNAUTHORIZED` (the account no longer exists).
+Errors: `401 INVALID_ACCESS_TOKEN` (also returned after a password change or when the account
+no longer exists).
 
 ## GET /health
 
