@@ -110,7 +110,7 @@ describe('POST /auth/logout', () => {
       .set('Cookie', cookie)
       .expect(204);
 
-    expect(refreshCookie(res.headers['set-cookie'])).toMatch(/ah_refresh=;/);
+    expect(refreshCookie(res.headers['set-cookie'])).toMatch(/ep_refresh=;/);
     const session = await prisma.refreshSession.findFirstOrThrow();
     expect(session.revokedAt).not.toBeNull();
     expect(session.revocationReason).toBe('LOGOUT');

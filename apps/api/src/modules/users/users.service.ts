@@ -1,4 +1,4 @@
-import type { UserProfile } from '@athletehub/shared';
+import type { UserProfile } from '@endurance/shared';
 import { conflict } from '../../errors/app-error';
 import {
   isUniqueViolation,

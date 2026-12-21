@@ -1,4 +1,4 @@
-import { CLIENT_TYPE_HEADER, MOBILE_CLIENT_TYPE } from '@athletehub/shared';
+import { CLIENT_TYPE_HEADER, MOBILE_CLIENT_TYPE } from '@endurance/shared';
 import type { Request, Response } from 'express';
 import {
   REFRESH_COOKIE_NAME,

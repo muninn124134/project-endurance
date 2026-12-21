@@ -1,4 +1,4 @@
-import type { Role } from '@athletehub/shared';
+import type { Role } from '@endurance/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Alert } from '../components/Alert';
 import { useAuth } from '../hooks/useAuth';
@@ -23,7 +23,7 @@ export function DashboardPage() {
     <section className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Welcome, {user.name}</h1>
-        <p className="mt-1 text-sm text-slate-600">You are signed in to AthleteHub.</p>
+        <p className="mt-1 text-sm text-slate-600">You are signed in to Endurance Project.</p>
       </div>
 
       {profile.isError && (

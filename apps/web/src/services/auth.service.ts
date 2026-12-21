@@ -1,4 +1,4 @@
-import type { AuthSession, LoginInput, RegisterInput, UserProfile } from '@athletehub/shared';
+import type { AuthSession, LoginInput, RegisterInput, UserProfile } from '@endurance/shared';
 import { apiRequest, postJson, setAccessToken } from './api-client';
 
 export const authService = {

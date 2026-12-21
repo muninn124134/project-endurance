@@ -79,7 +79,7 @@ Errors: `400 VALIDATION_ERROR`, `409 EMAIL_ALREADY_REGISTERED`, `429 RATE_LIMITE
 { "email": "ada@example.com", "password": "..." }
 ```
 
-**200 OK (browser)** plus `Set-Cookie: ah_refresh=...; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`
+**200 OK (browser)** plus `Set-Cookie: ep_refresh=...; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth`
 
 ```json
 {

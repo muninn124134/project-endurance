@@ -1,6 +1,6 @@
 # Authentication security
 
-This document records the security decisions behind AthleteHub's authentication, why they were
+This document records the security decisions behind Endurance Project's authentication, why they were
 made, and the threats they address. Everything described here is implemented and covered by
 integration tests unless it is explicitly marked as **not implemented**.
 
@@ -73,7 +73,7 @@ Each refresh token is one row in `refresh_sessions`.
 
 |                | Web                                             | Mobile (contract ready, app not built)  |
 | -------------- | ----------------------------------------------- | --------------------------------------- |
-| Receives token | `Set-Cookie: ah_refresh=...`                    | `refreshToken` in the JSON body         |
+| Receives token | `Set-Cookie: ep_refresh=...`                    | `refreshToken` in the JSON body         |
 | Opt-in         | Default                                         | Header `X-Client-Type: mobile` at login |
 | Sends token    | Cookie, automatically                           | `{ "refreshToken": "..." }` in the body |
 | Storage        | Browser cookie jar (not readable by JavaScript) | Expo SecureStore (Keychain / Keystore)  |
@@ -88,7 +88,7 @@ identical for both; only the controller chooses the transport.
 ## 5. Cookie configuration
 
 ```
-Set-Cookie: ah_refresh=<token>; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth; Max-Age=604800
+Set-Cookie: ep_refresh=<token>; HttpOnly; Secure; SameSite=Strict; Path=/api/v1/auth; Max-Age=604800
 ```
 
 - `HttpOnly`: not readable by JavaScript, so XSS cannot exfiltrate it.

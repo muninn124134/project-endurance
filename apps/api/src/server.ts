@@ -4,7 +4,7 @@ import { logger } from './config/logger';
 import { prisma } from './database/prisma';
 
 const server = createApp().listen(env.PORT, () => {
-  logger.info(`AthleteHub API listening on port ${env.PORT}`);
+  logger.info(`Endurance Project API listening on port ${env.PORT}`);
 });
 
 function shutdown(signal: string) {

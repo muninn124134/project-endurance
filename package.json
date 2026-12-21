@@ -1,5 +1,5 @@
 {
-  "name": "athletehub",
+  "name": "endurance-project",
   "version": "0.1.0",
   "private": true,
   "description": "Multi-sport training management platform connecting coaches and athletes.",
@@ -10,11 +10,11 @@
   "scripts": {
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
-    "db:migrate": "pnpm --filter @athletehub/api db:migrate",
-    "dev:api": "pnpm --filter @athletehub/api dev",
-    "dev:web": "pnpm --filter @athletehub/web dev",
-    "dev:mobile": "pnpm --filter @athletehub/mobile start",
-    "build": "pnpm --filter @athletehub/web build",
+    "db:migrate": "pnpm --filter @endurance/api db:migrate",
+    "dev:api": "pnpm --filter @endurance/api dev",
+    "dev:web": "pnpm --filter @endurance/web dev",
+    "dev:mobile": "pnpm --filter @endurance/mobile start",
+    "build": "pnpm --filter @endurance/web build",
     "lint": "eslint .",
     "format": "prettier --write .",
     "format:check": "prettier --check .",

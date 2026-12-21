@@ -1,13 +1,13 @@
-# AthleteHub
+# Endurance Project
 
 [English](README.md) | **Português (Brasil)**
 
-O AthleteHub é uma plataforma de gestão de treinos multiesporte que conecta treinadores e
+O Endurance Project é uma plataforma de gestão de treinos multiesporte que conecta treinadores e
 atletas.
 
 Treinadores que acompanham pessoas à distância costumam montar o trabalho com planilhas,
 aplicativos de mensagem e PDFs: o plano fica em um lugar, o feedback do atleta em outro, e
-ninguém tem uma visão confiável do que foi realmente feito. O objetivo do AthleteHub é reunir
+ninguém tem uma visão confiável do que foi realmente feito. O objetivo do Endurance Project é reunir
 todo o ciclo (planejar, atribuir, executar, relatar, ajustar) em um só lugar, para ciclismo,
 corrida, natação e qualquer outro esporte.
 
@@ -352,7 +352,7 @@ pnpm db:up
 ```
 
 Isso inicia o PostgreSQL 17 em `127.0.0.1:5432` e, na primeira execução, cria dois bancos:
-`athletehub` (desenvolvimento) e `athletehub_test` (testes automatizados).
+`endurance` (desenvolvimento) e `endurance_test` (testes automatizados).
 
 ### 5. Executar as migrations
 
@@ -385,7 +385,7 @@ Abra <http://localhost:5173>, crie uma conta e faça login.
 pnpm test
 ```
 
-Os testes aplicam as migrations no `athletehub_test` e rodam contra ele. Eles nunca tocam no
+Os testes aplicam as migrations no `endurance_test` e rodam contra ele. Eles nunca tocam no
 banco de desenvolvimento e se recusam a rodar se `TEST_DATABASE_URL` não apontar para um banco
 cujo nome termine em `_test`.
 

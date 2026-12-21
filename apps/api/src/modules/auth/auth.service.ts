@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import type { UserProfile } from '@athletehub/shared';
+import type { UserProfile } from '@endurance/shared';
 import { REFRESH_TOKEN_TTL_MS } from '../../config/cookies';
 import { env } from '../../config/env';
 import { logger } from '../../config/logger';

@@ -45,7 +45,7 @@ export async function registerAndLoginBrowser() {
 
 export function refreshCookie(setCookie: unknown): string {
   const cookies = (setCookie ?? []) as string[];
-  const cookie = cookies.find((value) => value.startsWith('ah_refresh='));
+  const cookie = cookies.find((value) => value.startsWith('ep_refresh='));
   if (!cookie) throw new Error('No refresh cookie in response');
   return cookie;
 }

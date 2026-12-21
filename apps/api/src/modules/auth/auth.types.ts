@@ -1,4 +1,4 @@
-import type { AuthSession } from '@athletehub/shared';
+import type { AuthSession } from '@endurance/shared';
 
 /** Service result: the refresh token is always present; the controller picks the transport. */
 export type IssuedSession = AuthSession & { refreshToken: string };

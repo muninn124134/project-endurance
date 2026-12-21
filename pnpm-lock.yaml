@@ -206,7 +206,7 @@ importers:
 
   apps/api:
     dependencies:
-      '@athletehub/shared':
+      '@endurance/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@prisma/adapter-pg':
@@ -298,7 +298,7 @@ importers:
 
   apps/web:
     dependencies:
-      '@athletehub/shared':
+      '@endurance/shared':
         specifier: workspace:*
         version: link:../../packages/shared
       '@hookform/resolvers':

@@ -1,4 +1,4 @@
-# AthleteHub Mobile
+# Endurance Project Mobile
 
 Expo (React Native + TypeScript) application shell. **Only the project structure exists today**:
 there are no authentication screens and the app does not talk to the API yet.
@@ -9,13 +9,13 @@ pnpm dev:mobile   # from the repository root; opens the Expo dev server
 
 ## Planned structure
 
-| Directory         | Responsibility                                                  |
-| ----------------- | --------------------------------------------------------------- |
-| `src/screens/`    | Full-screen views (currently a placeholder)                     |
-| `src/components/` | Reusable UI components                                          |
-| `src/navigation/` | Navigators and route guards                                     |
-| `src/services/`   | API client and secure token storage                             |
-| `src/types/`      | App-specific types (shared ones come from `@athletehub/shared`) |
+| Directory         | Responsibility                                                 |
+| ----------------- | -------------------------------------------------------------- |
+| `src/screens/`    | Full-screen views (currently a placeholder)                    |
+| `src/components/` | Reusable UI components                                         |
+| `src/navigation/` | Navigators and route guards                                    |
+| `src/services/`   | API client and secure token storage                            |
+| `src/types/`      | App-specific types (shared ones come from `@endurance/shared`) |
 
 Directories are created when their first real file is added.
 

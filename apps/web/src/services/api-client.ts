@@ -1,4 +1,4 @@
-import type { ApiErrorBody, AuthSession } from '@athletehub/shared';
+import type { ApiErrorBody, AuthSession } from '@endurance/shared';
 
 const API_BASE_URL: string = import.meta.env.VITE_API_URL ?? '/api/v1';
 
@@ -69,7 +69,7 @@ let refreshInFlight: Promise<AuthSession> | null = null;
 export function refreshSession(): Promise<AuthSession> {
   const run = () => send<AuthSession>('/auth/refresh', { method: 'POST' });
   refreshInFlight ??= (
-    navigator.locks ? navigator.locks.request('athletehub-auth-refresh', run) : run()
+    navigator.locks ? navigator.locks.request('endurance-auth-refresh', run) : run()
   )
     .then((session) => {
       accessToken = session.accessToken;

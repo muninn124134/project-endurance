@@ -5,9 +5,9 @@ export function Logo() {
         aria-hidden="true"
         className="grid size-8 place-items-center rounded-lg bg-emerald-600 text-sm font-black text-white"
       >
-        AH
+        EP
       </span>
-      AthleteHub
+      Endurance Project
     </span>
   );
 }

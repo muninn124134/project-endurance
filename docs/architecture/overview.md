@@ -2,7 +2,7 @@
 
 ## Shape of the system
 
-AthleteHub is a **modular monolith**: one deployable API, organized into feature modules with
+Endurance Project is a **modular monolith**: one deployable API, organized into feature modules with
 explicit boundaries. Microservices were ruled out for this stage: the team and the domain
 are small, and module boundaries inside one process give most of the structural benefit
 without the operational cost. A module can be extracted later if a real need appears.

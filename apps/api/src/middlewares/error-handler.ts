@@ -1,4 +1,4 @@
-import type { ApiErrorBody } from '@athletehub/shared';
+import type { ApiErrorBody } from '@endurance/shared';
 import type { ErrorRequestHandler, RequestHandler } from 'express';
 import { ZodError } from 'zod';
 import { AppError } from '../errors/app-error';

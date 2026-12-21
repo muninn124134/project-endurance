@@ -1,4 +1,4 @@
-import type { LoginInput, RegisterInput, UserProfile } from '@athletehub/shared';
+import type { LoginInput, RegisterInput, UserProfile } from '@endurance/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { refreshSession, setSessionExpiredHandler } from '../services/api-client';

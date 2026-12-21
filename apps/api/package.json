@@ -1,5 +1,5 @@
 {
-  "name": "@athletehub/api",
+  "name": "@endurance/api",
   "version": "0.1.0",
   "private": true,
   "type": "module",
@@ -14,7 +14,7 @@
     "test": "vitest run"
   },
   "dependencies": {
-    "@athletehub/shared": "workspace:*",
+    "@endurance/shared": "workspace:*",
     "@prisma/adapter-pg": "7.10.1",
     "@prisma/client": "7.10.1",
     "argon2": "^0.45.3",

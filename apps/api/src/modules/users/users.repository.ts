@@ -1,4 +1,4 @@
-import type { Role } from '@athletehub/shared';
+import type { Role } from '@endurance/shared';
 import { prisma } from '../../database/prisma';
 import { Prisma } from '../../generated/prisma/client';
 

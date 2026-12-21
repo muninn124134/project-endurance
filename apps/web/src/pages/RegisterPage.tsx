@@ -1,4 +1,4 @@
-import { PASSWORD_MIN_LENGTH, registerSchema, type RegisterInput } from '@athletehub/shared';
+import { PASSWORD_MIN_LENGTH, registerSchema, type RegisterInput } from '@endurance/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';

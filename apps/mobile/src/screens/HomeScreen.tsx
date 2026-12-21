@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 export function HomeScreen() {
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>AthleteHub</Text>
+      <Text style={styles.title}>Endurance Project</Text>
       <Text style={styles.subtitle}>The mobile app is coming soon.</Text>
     </View>
   );

@@ -1,12 +1,12 @@
 services:
   postgres:
     image: postgres:17-alpine
-    container_name: athletehub-postgres
+    container_name: endurance-postgres
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?set POSTGRES_USER in .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
-      POSTGRES_DB: ${POSTGRES_DB:-athletehub}
+      POSTGRES_DB: ${POSTGRES_DB:-endurance}
     ports:
       # Bound to loopback only: the database is never exposed to the network.
       - '127.0.0.1:${POSTGRES_PORT:-5432}:5432'

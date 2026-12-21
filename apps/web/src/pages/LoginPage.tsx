@@ -1,4 +1,4 @@
-import { loginSchema, type LoginInput } from '@athletehub/shared';
+import { loginSchema, type LoginInput } from '@endurance/shared';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm } from 'react-hook-form';
 import { Link } from 'react-router';
@@ -48,7 +48,7 @@ export function LoginPage() {
       </form>
 
       <p className="mt-6 text-center text-sm text-slate-600">
-        New to AthleteHub?{' '}
+        New to Endurance Project?{' '}
         <Link to="/register" className="font-semibold text-emerald-700 hover:underline">
           Create an account
         </Link>

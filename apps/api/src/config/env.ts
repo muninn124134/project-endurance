@@ -15,8 +15,8 @@ const envSchema = z
       .default('info'),
     DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'must be a PostgreSQL connection URL'),
     JWT_ACCESS_SECRET: z.string().min(32, 'must be at least 32 characters'),
-    JWT_ISSUER: z.string().min(1).default('athletehub-api'),
-    JWT_AUDIENCE: z.string().min(1).default('athletehub-clients'),
+    JWT_ISSUER: z.string().min(1).default('endurance-api'),
+    JWT_AUDIENCE: z.string().min(1).default('endurance-clients'),
     ACCESS_TOKEN_TTL_SECONDS: z.coerce.number().int().min(60).max(3600).default(900),
     REFRESH_TOKEN_TTL_DAYS: z.coerce.number().int().min(1).max(90).default(7),
     CORS_ALLOWED_ORIGINS: z

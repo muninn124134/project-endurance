@@ -1,7 +1,7 @@
 import type { CookieOptions } from 'express';
 import { env } from './env';
 
-export const REFRESH_COOKIE_NAME = 'ah_refresh';
+export const REFRESH_COOKIE_NAME = 'ep_refresh';
 
 /**
  * HttpOnly: unreadable by JavaScript. SameSite=Strict: never sent on cross-site requests.
