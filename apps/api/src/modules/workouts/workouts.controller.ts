@@ -6,8 +6,9 @@ import { workoutsService } from './workouts.service';
 export const workoutsController = {
   async list(req: Request, res: Response) {
     if (!req.auth) throw unauthorized();
-    const { from, to } = workoutRangeSchema.parse(req.query);
-    res.json({ data: { workouts: await workoutsService.list(req.auth.userId, from, to) } });
+    const { from, to, athleteId } = workoutRangeSchema.parse(req.query);
+    const target = athleteId ?? req.auth.userId;
+    res.json({ data: { workouts: await workoutsService.list(req.auth.userId, target, from, to) } });
   },
 
   async create(req: Request, res: Response) {

@@ -6,12 +6,21 @@ import {
   type Workout,
   type WorkoutItem,
 } from '@endurance/shared';
-import { notFound } from '../../errors/app-error';
+import { forbidden, notFound } from '../../errors/app-error';
+import { coachingRepository } from '../coaching/coaching.repository';
 import { workoutsRepository, type WorkoutUpdate } from './workouts.repository';
 
-type WorkoutRow = NonNullable<Awaited<ReturnType<typeof workoutsRepository.updateOwned>>>;
+type WorkoutRow = NonNullable<Awaited<ReturnType<typeof workoutsRepository.findById>>>;
 
-/** A calendar day string maps to UTC midnight so it round-trips through a DATE column unchanged. */
+type AccessRole = 'SELF' | 'COACH';
+
+/** Who the caller is to the athlete whose workout this is. null = no access at all. */
+async function accessRole(actorId: string, athleteId: string): Promise<AccessRole | null> {
+  if (actorId === athleteId) return 'SELF';
+  if (await coachingRepository.isCoachOf(actorId, athleteId)) return 'COACH';
+  return null;
+}
+
 const parseDay = (day: string) => new Date(`${day}T00:00:00Z`);
 const toDay = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -22,6 +31,7 @@ const toWorkout = (row: WorkoutRow): Workout => ({
   title: row.title,
   durationMinutes: row.durationMinutes,
   status: row.status,
+  createdByCoach: row.createdById !== null && row.createdById !== row.userId,
   structure: (row.structure as WorkoutItem[] | null) ?? null,
   coachMessage: row.coachMessage,
   completedDate: row.completedDate ? toDay(row.completedDate) : null,
@@ -29,52 +39,86 @@ const toWorkout = (row: WorkoutRow): Workout => ({
   athleteNote: row.athleteNote,
 });
 
-/** When a workout has a structure, its total minutes are the source of truth for the card. */
-const resolveDuration = (input: CreateWorkoutInput): number | null => {
-  if (input.structure) return totalWorkoutMinutes(input.structure) || null;
-  return input.durationMinutes ?? null;
-};
-
-const toFields = (input: CreateWorkoutInput): WorkoutUpdate => ({
-  date: parseDay(input.date),
-  sport: input.sport,
-  title: input.title,
-  durationMinutes: resolveDuration(input),
-  status: input.status ?? 'PLANNED',
-  structure: input.structure ?? null,
-  coachMessage: input.coachMessage || null,
-});
+const resolveDuration = (input: CreateWorkoutInput): number | null =>
+  input.structure ? totalWorkoutMinutes(input.structure) || null : (input.durationMinutes ?? null);
 
 export const workoutsService = {
-  async list(userId: string, from: string, to: string): Promise<Workout[]> {
-    const rows = await workoutsRepository.listForUserInRange(userId, parseDay(from), parseDay(to));
+  /** Lists an athlete's workouts. The caller must be the athlete or one of their coaches. */
+  async list(actorId: string, athleteId: string, from: string, to: string): Promise<Workout[]> {
+    if (!(await accessRole(actorId, athleteId))) {
+      throw forbidden('NOT_ALLOWED', 'You cannot view these workouts');
+    }
+    const rows = await workoutsRepository.listForAthleteInRange(
+      athleteId,
+      parseDay(from),
+      parseDay(to),
+    );
     return rows.map(toWorkout);
   },
 
-  /** The owner is forced to the caller; a client-supplied user id is impossible by construction. */
-  async create(userId: string, input: CreateWorkoutInput): Promise<Workout> {
-    return toWorkout(await workoutsRepository.create({ userId, ...toFields(input) }));
+  /** Creates a workout for an athlete (self by default). A coach may target a linked athlete. */
+  async create(actorId: string, input: CreateWorkoutInput): Promise<Workout> {
+    const athleteId = input.athleteId ?? actorId;
+    const role = await accessRole(actorId, athleteId);
+    if (!role) throw forbidden('NOT_ALLOWED', 'You cannot add workouts for this athlete');
+    return toWorkout(
+      await workoutsRepository.create({
+        userId: athleteId,
+        createdById: actorId,
+        date: parseDay(input.date),
+        sport: input.sport,
+        title: input.title,
+        durationMinutes: resolveDuration(input),
+        status: input.status ?? 'PLANNED',
+        structure: input.structure ?? null,
+        // Only a coach can leave the coach message.
+        coachMessage: role === 'COACH' ? input.coachMessage || null : null,
+      }),
+    );
   },
 
-  async update(userId: string, id: string, input: UpdateWorkoutInput): Promise<Workout> {
-    const row = await workoutsRepository.updateOwned(id, userId, toFields(input));
-    if (!row) throw notFound('WORKOUT_NOT_FOUND', 'Workout not found');
-    return toWorkout(row);
+  async update(actorId: string, id: string, input: UpdateWorkoutInput): Promise<Workout> {
+    const existing = await workoutsRepository.findById(id);
+    if (!existing) throw notFound('WORKOUT_NOT_FOUND', 'Workout not found');
+    const role = await accessRole(actorId, existing.userId);
+    if (!role) throw notFound('WORKOUT_NOT_FOUND', 'Workout not found');
+
+    const data: WorkoutUpdate = {
+      date: parseDay(input.date),
+      sport: input.sport,
+      title: input.title,
+      durationMinutes: resolveDuration(input),
+      status: existing.status, // completion status is changed only through the completion flow
+      structure: input.structure ?? null,
+      // A coach may change the coach message; an athlete's edit leaves it untouched.
+      coachMessage: role === 'COACH' ? input.coachMessage || null : undefined,
+    };
+    return toWorkout(await workoutsRepository.update(id, data));
   },
 
-  async complete(userId: string, id: string, input: CompleteWorkoutInput): Promise<Workout> {
-    const row = await workoutsRepository.completeOwned(id, userId, {
+  /** Only the athlete marks their own workout done. */
+  async complete(actorId: string, id: string, input: CompleteWorkoutInput): Promise<Workout> {
+    const existing = await workoutsRepository.findById(id);
+    if (!existing) throw notFound('WORKOUT_NOT_FOUND', 'Workout not found');
+    const role = await accessRole(actorId, existing.userId);
+    if (!role) throw notFound('WORKOUT_NOT_FOUND', 'Workout not found');
+    if (role !== 'SELF')
+      throw forbidden('ONLY_ATHLETE_COMPLETES', 'Only the athlete can complete a workout');
+
+    const row = await workoutsRepository.complete(id, {
       completedDate: parseDay(input.completedDate),
       rpe: input.rpe,
       athleteNote: input.athleteNote || null,
     });
-    if (!row) throw notFound('WORKOUT_NOT_FOUND', 'Workout not found');
     return toWorkout(row);
   },
 
-  async remove(userId: string, id: string): Promise<void> {
-    const { count } = await workoutsRepository.deleteOwned(id, userId);
-    // Same 404 whether the workout is missing or someone else's: existence is never leaked.
-    if (count === 0) throw notFound('WORKOUT_NOT_FOUND', 'Workout not found');
+  async remove(actorId: string, id: string): Promise<void> {
+    const existing = await workoutsRepository.findById(id);
+    if (!existing) throw notFound('WORKOUT_NOT_FOUND', 'Workout not found');
+    if (!(await accessRole(actorId, existing.userId))) {
+      throw notFound('WORKOUT_NOT_FOUND', 'Workout not found');
+    }
+    await workoutsRepository.remove(id);
   },
 };

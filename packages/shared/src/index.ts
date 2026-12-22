@@ -182,8 +182,10 @@ export const createWorkoutSchema = z.object({
   durationMinutes: z.number().int().positive().max(1440).optional(),
   status: workoutStatusSchema.optional(),
   structure: workoutStructureSchema.optional(),
-  // Set by the athlete's coach (phase 2); kept here so it round-trips through create/update.
+  // Only honoured when the author is a coach of the athlete; ignored for self-authored workouts.
   coachMessage: z.string().trim().max(COACH_MESSAGE_MAX_LENGTH).optional(),
+  // The athlete this workout is for. Defaults to the caller; a coach sets it to one of their athletes.
+  athleteId: z.string().uuid().optional(),
 });
 export type CreateWorkoutInput = z.infer<typeof createWorkoutSchema>;
 
@@ -202,9 +204,13 @@ export const completeWorkoutSchema = z.object({
 });
 export type CompleteWorkoutInput = z.infer<typeof completeWorkoutSchema>;
 
-/** Inclusive date range for listing a week. */
+/** Inclusive date range for listing a week, optionally for a specific athlete (coach view). */
 export const workoutRangeSchema = z
-  .object({ from: dateOnlySchema, to: dateOnlySchema })
+  .object({
+    from: dateOnlySchema,
+    to: dateOnlySchema,
+    athleteId: z.string().uuid().optional(),
+  })
   .refine((range) => range.from <= range.to, { path: ['to'], message: 'Range is backwards' });
 
 export interface Workout {
@@ -214,6 +220,8 @@ export interface Workout {
   title: string;
   durationMinutes: number | null;
   status: WorkoutStatus;
+  /** True when a coach (not the athlete) created this workout. */
+  createdByCoach: boolean;
   /** Ordered steps and loops; null for a plain workout with no structure. */
   structure: WorkoutItem[] | null;
   /** A note from the athlete's coach about this workout; null when there is none. */

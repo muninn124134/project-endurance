@@ -136,16 +136,16 @@ describe('workout structure (steps and loops)', () => {
     expect(res.body.data.workout.structure[1]).toMatchObject({ kind: 'LOOP', repeat: 6 });
   });
 
-  it('round-trips a coach message', async () => {
+  it('ignores a coach message on a self-authored workout (only coaches set it)', async () => {
     const token = await tokenFor('ada@example.com');
     const res = await createWorkout(token, {
       date: '2026-12-18',
       sport: 'RUNNING',
       title: 'Easy run',
       durationMinutes: 40,
-      coachMessage: 'Keep it easy, zone 2 only.',
+      coachMessage: 'I should not be able to set this',
     }).expect(201);
-    expect(res.body.data.workout.coachMessage).toBe('Keep it easy, zone 2 only.');
+    expect(res.body.data.workout.coachMessage).toBeNull();
   });
 
   it('accepts a distance target', async () => {
@@ -271,5 +271,111 @@ describe('POST /workouts/:id/completion', () => {
     const mine = (await listWeek(ada).expect(200)).body.data.workouts[0];
     expect(mine.status).toBe('PLANNED');
     expect(mine.rpe).toBeNull();
+  });
+});
+
+describe('coach access to an athlete\u2019s workouts', () => {
+  const ONBOARDING = '/api/v1/onboarding';
+  const COACHING = '/api/v1/coaching';
+
+  async function coachWithCode(email: string) {
+    const token = await tokenFor(email, ['COACH']);
+    const res = await api()
+      .post(ONBOARDING)
+      .set(auth(token))
+      .send({ name: 'Coach', coach: { athleteCount: 'FEW', sportsCoached: ['RUNNING'] } });
+    return { token, code: res.body.data.user.coachCode as string };
+  }
+  const myId = async (token: string) =>
+    (await api().get(`${AUTH}/me`).set(auth(token))).body.data.user.id as string;
+  const listAthlete = (token: string, athleteId: string) =>
+    api().get(WORKOUTS).query({ from: '2026-12-16', to: '2026-12-22', athleteId }).set(auth(token));
+
+  it('a linked coach creates, lists and edits the athlete\u2019s workouts', async () => {
+    const coach = await coachWithCode('coach@example.com');
+    const athlete = await tokenFor('athlete@example.com');
+    const athleteId = await myId(athlete);
+    await api()
+      .post(`${COACHING}/coaches`)
+      .set(auth(athlete))
+      .send({ code: coach.code })
+      .expect(201);
+
+    const created = await createWorkout(coach.token, {
+      ...sample,
+      athleteId,
+      coachMessage: 'Zone 2 only',
+    }).expect(201);
+    expect(created.body.data.workout.createdByCoach).toBe(true);
+    expect(created.body.data.workout.coachMessage).toBe('Zone 2 only');
+
+    // The athlete sees it on their own calendar.
+    const athleteList = await listWeek(athlete).expect(200);
+    expect(athleteList.body.data.workouts).toHaveLength(1);
+    expect(athleteList.body.data.workouts[0].createdByCoach).toBe(true);
+
+    // The coach sees it through the athlete-scoped list.
+    const coachList = await listAthlete(coach.token, athleteId).expect(200);
+    expect(coachList.body.data.workouts).toHaveLength(1);
+  });
+
+  it('an athlete\u2019s edit keeps the coach message; the athlete cannot set it', async () => {
+    const coach = await coachWithCode('coach@example.com');
+    const athlete = await tokenFor('athlete@example.com');
+    const athleteId = await myId(athlete);
+    await api()
+      .post(`${COACHING}/coaches`)
+      .set(auth(athlete))
+      .send({ code: coach.code })
+      .expect(201);
+    const id = (
+      await createWorkout(coach.token, { ...sample, athleteId, coachMessage: 'Keep easy' }).expect(
+        201,
+      )
+    ).body.data.workout.id;
+
+    // Athlete edits title and tries to overwrite the coach message.
+    const edited = await api()
+      .put(`${WORKOUTS}/${id}`)
+      .set(auth(athlete))
+      .send({ date: '2026-12-18', sport: 'RUNNING', title: 'My tweak', coachMessage: 'hacked' })
+      .expect(200);
+    expect(edited.body.data.workout.title).toBe('My tweak');
+    expect(edited.body.data.workout.coachMessage).toBe('Keep easy');
+  });
+
+  it('a coach cannot complete the athlete\u2019s workout', async () => {
+    const coach = await coachWithCode('coach@example.com');
+    const athlete = await tokenFor('athlete@example.com');
+    const athleteId = await myId(athlete);
+    await api()
+      .post(`${COACHING}/coaches`)
+      .set(auth(athlete))
+      .send({ code: coach.code })
+      .expect(201);
+    const id = (await createWorkout(coach.token, { ...sample, athleteId }).expect(201)).body.data
+      .workout.id;
+
+    await api()
+      .post(`${WORKOUTS}/${id}/completion`)
+      .set(auth(coach.token))
+      .send({ completedDate: '2026-12-18', rpe: 5 })
+      .expect(403);
+  });
+
+  it('an unlinked coach gets no access', async () => {
+    const coach = await coachWithCode('coach@example.com');
+    const athlete = await tokenFor('athlete@example.com');
+    const athleteId = await myId(athlete);
+    const id = (await createWorkout(athlete, sample).expect(201)).body.data.workout.id;
+
+    await listAthlete(coach.token, athleteId).expect(403);
+    await createWorkout(coach.token, { ...sample, athleteId }).expect(403);
+    await api()
+      .put(`${WORKOUTS}/${id}`)
+      .set(auth(coach.token))
+      .send({ date: '2026-12-18', sport: 'RUNNING', title: 'x' })
+      .expect(404);
+    await api().delete(`${WORKOUTS}/${id}`).set(auth(coach.token)).expect(404);
   });
 });
