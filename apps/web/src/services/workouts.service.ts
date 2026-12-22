@@ -1,4 +1,4 @@
-import type { CreateWorkoutInput, Workout } from '@endurance/shared';
+import type { CreateWorkoutInput, UpdateWorkoutInput, Workout } from '@endurance/shared';
 import { apiRequest } from './api-client';
 
 export const workoutsService = {
@@ -10,6 +10,12 @@ export const workoutsService = {
   create: (input: CreateWorkoutInput) =>
     apiRequest<{ workout: Workout }>('/workouts', {
       method: 'POST',
+      body: JSON.stringify(input),
+    }).then((data) => data.workout),
+
+  update: (id: string, input: UpdateWorkoutInput) =>
+    apiRequest<{ workout: Workout }>(`/workouts/${id}`, {
+      method: 'PUT',
       body: JSON.stringify(input),
     }).then((data) => data.workout),
 

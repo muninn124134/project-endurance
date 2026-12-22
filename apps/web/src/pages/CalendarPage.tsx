@@ -1,17 +1,17 @@
-import type { CreateWorkoutInput, PrimarySport, Workout } from '@endurance/shared';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import type { PrimarySport, Workout } from '@endurance/shared';
+import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Alert } from '../components/Alert';
 import { Button } from '../components/Button';
-import { ApiError } from '../services/api-client';
+import { WorkoutEditor } from '../components/WorkoutEditor';
 import { workoutsService } from '../services/workouts.service';
 
-const SPORTS: { value: PrimarySport; label: string }[] = [
-  { value: 'RUNNING', label: 'Running' },
-  { value: 'CYCLING', label: 'Cycling' },
-  { value: 'SWIMMING', label: 'Swimming' },
-  { value: 'OTHER', label: 'Other' },
-];
+const SPORT_LABELS: Record<PrimarySport, string> = {
+  RUNNING: 'Running',
+  CYCLING: 'Cycling',
+  SWIMMING: 'Swimming',
+  OTHER: 'Other',
+};
 
 const SPORT_PILL: Record<PrimarySport, string> = {
   RUNNING: 'bg-orange-50 text-orange-800',
@@ -39,10 +39,11 @@ const addDays = (d: Date, n: number) => {
   return next;
 };
 
+type EditorState = { date: string; workout?: Workout };
+
 export function CalendarPage() {
-  const queryClient = useQueryClient();
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
-  const [addingFor, setAddingFor] = useState<string | null>(null);
+  const [editor, setEditor] = useState<EditorState | null>(null);
 
   const days = useMemo(
     () => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
@@ -66,17 +67,6 @@ export function CalendarPage() {
     }
     return map;
   }, [workouts.data]);
-
-  const invalidate = () => queryClient.invalidateQueries({ queryKey: ['workouts'] });
-
-  const createMutation = useMutation({
-    mutationFn: workoutsService.create,
-    onSuccess: () => {
-      invalidate();
-      setAddingFor(null);
-    },
-  });
-  const removeMutation = useMutation({ mutationFn: workoutsService.remove, onSuccess: invalidate });
 
   const rangeLabel = `${days[0]!.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} – ${days[6]!.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}`;
 
@@ -111,13 +101,6 @@ export function CalendarPage() {
       </div>
 
       {workouts.isError && <Alert>Could not load your training week. Try again.</Alert>}
-      {createMutation.isError && (
-        <Alert>
-          {createMutation.error instanceof ApiError
-            ? createMutation.error.message
-            : 'Could not save the workout.'}
-        </Alert>
-      )}
 
       <div className="grid grid-cols-1 gap-2 sm:grid-cols-7">
         {days.map((day) => {
@@ -141,135 +124,52 @@ export function CalendarPage() {
 
               <div className="space-y-1.5">
                 {items.map((w) => (
-                  <div key={w.id} className="group rounded-lg border border-slate-200 p-2">
+                  <button
+                    key={w.id}
+                    type="button"
+                    onClick={() => setEditor({ date: key, workout: w })}
+                    className="block w-full rounded-lg border border-slate-200 p-2 text-left hover:border-emerald-400 hover:bg-emerald-50/30"
+                  >
                     <div className="flex items-center justify-between gap-1">
                       <span
                         className={`rounded-full px-2 py-0.5 text-[11px] font-medium ${SPORT_PILL[w.sport]}`}
                       >
-                        {SPORTS.find((s) => s.value === w.sport)?.label}
+                        {SPORT_LABELS[w.sport]}
                       </span>
-                      <button
-                        type="button"
-                        aria-label="Delete workout"
-                        onClick={() => removeMutation.mutate(w.id)}
-                        className="text-slate-300 hover:text-red-600"
-                      >
-                        ×
-                      </button>
+                      {w.status === 'DONE' && (
+                        <span className="text-[11px] font-medium text-emerald-700">✓</span>
+                      )}
                     </div>
                     <div className="mt-1 text-xs leading-tight">{w.title}</div>
-                    {w.durationMinutes != null && (
-                      <div className="text-[11px] text-slate-500">{w.durationMinutes} min</div>
-                    )}
-                  </div>
+                    <div className="text-[11px] text-slate-500">
+                      {w.durationMinutes != null && `${w.durationMinutes} min`}
+                      {w.structure && w.structure.length > 0 && (
+                        <span className="ml-1 text-slate-400">· {w.structure.length} blocks</span>
+                      )}
+                    </div>
+                  </button>
                 ))}
               </div>
 
               <button
                 type="button"
-                onClick={() => setAddingFor(addingFor === key ? null : key)}
+                onClick={() => setEditor({ date: key })}
                 className="mt-1.5 w-full rounded-lg border border-dashed border-slate-300 py-1 text-xs text-slate-500 hover:border-emerald-500 hover:text-emerald-700"
               >
                 + Add
               </button>
-
-              {addingFor === key && (
-                <AddWorkoutForm
-                  date={key}
-                  submitting={createMutation.isPending}
-                  onCancel={() => setAddingFor(null)}
-                  onSubmit={(input) => createMutation.mutate(input)}
-                />
-              )}
             </div>
           );
         })}
       </div>
-    </section>
-  );
-}
 
-function AddWorkoutForm({
-  date,
-  submitting,
-  onSubmit,
-  onCancel,
-}: {
-  date: string;
-  submitting: boolean;
-  onSubmit: (input: CreateWorkoutInput) => void;
-  onCancel: () => void;
-}) {
-  const [sport, setSport] = useState<PrimarySport>('RUNNING');
-  const [title, setTitle] = useState('');
-  const [duration, setDuration] = useState('');
-  const [error, setError] = useState<string | null>(null);
-
-  const submit = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!title.trim()) {
-      setError('Add a title');
-      return;
-    }
-    const parsed = duration ? Number(duration) : undefined;
-    onSubmit({
-      date,
-      sport,
-      title: title.trim(),
-      ...(parsed && parsed > 0 ? { durationMinutes: Math.round(parsed) } : {}),
-    });
-  };
-
-  return (
-    <form onSubmit={submit} className="mt-2 space-y-1.5 border-t border-slate-100 pt-2">
-      <select
-        aria-label="Sport"
-        value={sport}
-        onChange={(e) => setSport(e.target.value as PrimarySport)}
-        className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs"
-      >
-        {SPORTS.map((s) => (
-          <option key={s.value} value={s.value}>
-            {s.label}
-          </option>
-        ))}
-      </select>
-      <input
-        aria-label="Workout title"
-        value={title}
-        onChange={(e) => {
-          setTitle(e.target.value);
-          setError(null);
-        }}
-        placeholder="Title"
-        className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs"
-      />
-      <input
-        aria-label="Duration in minutes"
-        type="number"
-        min="1"
-        value={duration}
-        onChange={(e) => setDuration(e.target.value)}
-        placeholder="Min"
-        className="w-full rounded-md border border-slate-300 px-2 py-1 text-xs"
-      />
-      {error && (
-        <p role="alert" className="text-[11px] text-red-600">
-          {error}
-        </p>
+      {editor && (
+        <WorkoutEditor
+          date={editor.date}
+          initial={editor.workout}
+          onClose={() => setEditor(null)}
+        />
       )}
-      <div className="flex gap-1.5">
-        <Button type="submit" loading={submitting} className="flex-1 !px-2 !py-1 text-xs">
-          Save
-        </Button>
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-lg border border-slate-300 px-2 py-1 text-xs text-slate-600 hover:bg-slate-50"
-        >
-          Cancel
-        </button>
-      </div>
-    </form>
+    </section>
   );
 }
