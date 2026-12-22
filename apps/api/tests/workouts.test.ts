@@ -1,0 +1,101 @@
+import { describe, expect, it } from 'vitest';
+import { AUTH, api, register } from './helpers';
+
+const WORKOUTS = '/api/v1/workouts';
+
+/** Registers a user and returns a native-client (bearer) access token for them. */
+async function tokenFor(email: string, roles = ['ATHLETE']) {
+  await register({ email, roles }).expect(201);
+  const res = await api()
+    .post(`${AUTH}/login`)
+    .set('X-Client-Type', 'mobile')
+    .send({ email, password: 'Str0ngPassword' });
+  return res.body.data.accessToken as string;
+}
+
+const auth = (token: string) => ({ Authorization: `Bearer ${token}` });
+
+const createWorkout = (token: string, body: object) =>
+  api().post(WORKOUTS).set(auth(token)).send(body);
+
+const listWeek = (token: string) =>
+  api().get(WORKOUTS).query({ from: '2026-12-16', to: '2026-12-22' }).set(auth(token));
+
+const sample = { date: '2026-12-18', sport: 'RUNNING', title: 'Easy run', durationMinutes: 40 };
+
+describe('workouts', () => {
+  it('creates a workout owned by the caller and lists it back', async () => {
+    const token = await tokenFor('ada@example.com');
+    const created = await createWorkout(token, sample).expect(201);
+    expect(created.body.data.workout).toMatchObject({
+      date: '2026-12-18',
+      sport: 'RUNNING',
+      title: 'Easy run',
+      durationMinutes: 40,
+      status: 'PLANNED',
+    });
+
+    const list = await listWeek(token).expect(200);
+    expect(list.body.data.workouts).toHaveLength(1);
+    expect(list.body.data.workouts[0].id).toBe(created.body.data.workout.id);
+  });
+
+  it('coaches can create their own workouts too', async () => {
+    const coach = await tokenFor('coach@example.com', ['COACH']);
+    await createWorkout(coach, sample).expect(201);
+    await listWeek(coach).expect(200).expect((r) => expect(r.body.data.workouts).toHaveLength(1));
+  });
+
+  // --- isolation: the security requirement ---
+
+  it('an athlete never sees another athlete\u2019s workouts', async () => {
+    const ada = await tokenFor('ada@example.com');
+    const bob = await tokenFor('bob@example.com');
+    await createWorkout(ada, sample).expect(201);
+
+    const bobList = await listWeek(bob).expect(200);
+    expect(bobList.body.data.workouts).toHaveLength(0);
+  });
+
+  it('an athlete cannot delete another athlete\u2019s workout (404, and it survives)', async () => {
+    const ada = await tokenFor('ada@example.com');
+    const bob = await tokenFor('bob@example.com');
+    const created = await createWorkout(ada, sample).expect(201);
+    const id = created.body.data.workout.id;
+
+    await api().delete(`${WORKOUTS}/${id}`).set(auth(bob)).expect(404);
+    // Ada's workout is untouched.
+    const adaList = await listWeek(ada).expect(200);
+    expect(adaList.body.data.workouts).toHaveLength(1);
+  });
+
+  it('a client-supplied owner id is ignored: the workout belongs to the caller', async () => {
+    const ada = await tokenFor('ada@example.com');
+    const bob = await tokenFor('bob@example.com');
+    const bobId = (await api().get(`${AUTH}/me`).set(auth(bob)).expect(200)).body.data.user.id;
+
+    // Try to plant a workout on Bob by injecting userId fields the API must not trust.
+    await createWorkout(ada, { ...sample, userId: bobId, user_id: bobId }).expect(201);
+
+    expect((await listWeek(bob).expect(200)).body.data.workouts).toHaveLength(0);
+    expect((await listWeek(ada).expect(200)).body.data.workouts).toHaveLength(1);
+  });
+
+  it('requires authentication', async () => {
+    await api().get(WORKOUTS).query({ from: '2026-12-16', to: '2026-12-22' }).expect(401);
+    await api().post(WORKOUTS).send(sample).expect(401);
+  });
+
+  it('rejects an invalid date range', async () => {
+    const token = await tokenFor('ada@example.com');
+    await api().get(WORKOUTS).query({ from: '2026-12-22', to: '2026-12-16' }).set(auth(token)).expect(400);
+    await createWorkout(token, { ...sample, date: 'not-a-date' }).expect(400);
+  });
+
+  it('deletes only the caller\u2019s own workout', async () => {
+    const token = await tokenFor('ada@example.com');
+    const id = (await createWorkout(token, sample).expect(201)).body.data.workout.id;
+    await api().delete(`${WORKOUTS}/${id}`).set(auth(token)).expect(204);
+    expect((await listWeek(token).expect(200)).body.data.workouts).toHaveLength(0);
+  });
+});

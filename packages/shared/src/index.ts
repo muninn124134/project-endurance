@@ -39,6 +39,46 @@ export const onboardingSchema = z
   });
 export type OnboardingInput = z.infer<typeof onboardingSchema>;
 
+// ---------- Workouts ----------
+
+/** Workouts use the same sport vocabulary as onboarding. */
+export const workoutSportSchema = primarySportSchema;
+
+export const WORKOUT_STATUSES = ['PLANNED', 'DONE'] as const;
+export const workoutStatusSchema = z.enum(WORKOUT_STATUSES);
+export type WorkoutStatus = z.infer<typeof workoutStatusSchema>;
+
+export const WORKOUT_TITLE_MAX_LENGTH = 80;
+
+/** A calendar day, 'YYYY-MM-DD'. No time zone: it names the day the workout is on. */
+export const dateOnlySchema = z
+  .string()
+  .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a YYYY-MM-DD date')
+  .refine((value) => !Number.isNaN(Date.parse(value)), 'Not a real date');
+
+export const createWorkoutSchema = z.object({
+  date: dateOnlySchema,
+  sport: workoutSportSchema,
+  title: z.string().trim().min(1, 'Add a title').max(WORKOUT_TITLE_MAX_LENGTH),
+  durationMinutes: z.number().int().positive().max(1440).optional(),
+  status: workoutStatusSchema.optional(),
+});
+export type CreateWorkoutInput = z.infer<typeof createWorkoutSchema>;
+
+/** Inclusive date range for listing a week. */
+export const workoutRangeSchema = z
+  .object({ from: dateOnlySchema, to: dateOnlySchema })
+  .refine((range) => range.from <= range.to, { path: ['to'], message: 'Range is backwards' });
+
+export interface Workout {
+  id: string;
+  date: string;
+  sport: PrimarySport;
+  title: string;
+  durationMinutes: number | null;
+  status: WorkoutStatus;
+}
+
 // ---------- Auth input schemas (single source of truth for API and clients) ----------
 
 /** Emails are compared case-insensitively: trim + lowercase before validating and storing. */

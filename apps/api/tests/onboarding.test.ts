@@ -13,7 +13,7 @@ async function athleteToken(email = 'runner@example.com') {
   return res.body.data.accessToken as string;
 }
 
-const onboard = (token: string, body: unknown) =>
+const onboard = (token: string, body: object) =>
   api().post(ONBOARDING).set('Authorization', `Bearer ${token}`).send(body);
 
 const me = (token: string) => api().get(`${AUTH}/me`).set('Authorization', `Bearer ${token}`);

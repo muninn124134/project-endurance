@@ -1,0 +1,26 @@
+import { workoutRangeSchema } from '@endurance/shared';
+import type { Request, Response } from 'express';
+import { notFound, unauthorized } from '../../errors/app-error';
+import { workoutsService } from './workouts.service';
+
+export const workoutsController = {
+  async list(req: Request, res: Response) {
+    if (!req.auth) throw unauthorized();
+    const { from, to } = workoutRangeSchema.parse(req.query);
+    res.json({ data: { workouts: await workoutsService.list(req.auth.userId, from, to) } });
+  },
+
+  async create(req: Request, res: Response) {
+    if (!req.auth) throw unauthorized();
+    const workout = await workoutsService.create(req.auth.userId, req.body);
+    res.status(201).json({ data: { workout } });
+  },
+
+  async remove(req: Request, res: Response) {
+    if (!req.auth) throw unauthorized();
+    const { id } = req.params;
+    if (typeof id !== 'string') throw notFound('WORKOUT_NOT_FOUND', 'Workout not found');
+    await workoutsService.remove(req.auth.userId, id);
+    res.status(204).end();
+  },
+};
