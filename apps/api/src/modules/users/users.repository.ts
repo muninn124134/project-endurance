@@ -1,8 +1,11 @@
-import type { Role } from '@endurance/shared';
+import type { OnboardingInput, Role } from '@endurance/shared';
 import { prisma } from '../../database/prisma';
 import { Prisma } from '../../generated/prisma/client';
 
-export const withRoles = { roles: { select: { role: true } } } satisfies Prisma.UserInclude;
+export const withRoles = {
+  roles: { select: { role: true } },
+  athleteProfile: true,
+} satisfies Prisma.UserInclude;
 export type UserWithRoles = Prisma.UserGetPayload<{ include: typeof withRoles }>;
 
 export interface NewUser {
@@ -11,6 +14,11 @@ export interface NewUser {
   passwordHash: string;
   roles: Role[];
 }
+
+/** The persisted part of an onboarding answer (name is stored on the user, not here). */
+export type AthleteProfileData = Pick<OnboardingInput, 'experience' | 'primarySport'> & {
+  otherSport: string | null;
+};
 
 export const usersRepository = {
   findByEmail: (email: string) => prisma.user.findUnique({ where: { email }, include: withRoles }),
@@ -24,6 +32,17 @@ export const usersRepository = {
   create: ({ roles, ...user }: NewUser) =>
     prisma.user.create({
       data: { ...user, roles: { create: roles.map((role) => ({ role })) } },
+      include: withRoles,
+    }),
+
+  /** Saves the onboarding answers and the (possibly edited) name in one transaction. */
+  saveOnboarding: (userId: string, name: string, profile: AthleteProfileData) =>
+    prisma.user.update({
+      where: { id: userId },
+      data: {
+        name,
+        athleteProfile: { upsert: { create: profile, update: profile } },
+      },
       include: withRoles,
     }),
 };

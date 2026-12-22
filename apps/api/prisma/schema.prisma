@@ -19,6 +19,19 @@ enum SessionRevocationReason {
   PASSWORD_CHANGED
 }
 
+enum TrainingExperience {
+  BEGINNER
+  INTERMEDIATE
+  ADVANCED
+}
+
+enum PrimarySport {
+  RUNNING
+  CYCLING
+  SWIMMING
+  OTHER
+}
+
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   name         String   @db.VarChar(100)
@@ -33,8 +46,24 @@ model User {
 
   roles           UserRole[]
   refreshSessions RefreshSession[]
+  athleteProfile  AthleteProfile?
 
   @@map("users")
+}
+
+/// Answers an athlete gives at onboarding (first sign-in). Coaches never get a row.
+model AthleteProfile {
+  userId       String             @id @map("user_id") @db.Uuid
+  experience   TrainingExperience
+  primarySport PrimarySport       @map("primary_sport")
+  /// Free text, set only when primarySport is OTHER.
+  otherSport   String?            @map("other_sport") @db.VarChar(60)
+  createdAt    DateTime           @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt    DateTime           @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("athlete_profiles")
 }
 
 /// One row per (user, role). The composite key makes duplicate roles impossible.

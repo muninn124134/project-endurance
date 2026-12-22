@@ -5,6 +5,7 @@ import helmet from 'helmet';
 import { env } from './config/env';
 import { httpLogger } from './config/logger';
 import { errorHandler, notFoundHandler } from './middlewares/error-handler';
+import { createAthleteRouter } from './modules/athlete/athlete.routes';
 import { createAuthRouter } from './modules/auth/auth.routes';
 
 interface AppOptions {
@@ -35,6 +36,7 @@ export function createApp({ authRateLimit = env.RATE_LIMIT_AUTH_MAX }: AppOption
     res.json({ data: { status: 'ok' } });
   });
   app.use('/api/v1/auth', createAuthRouter(authRateLimit));
+  app.use('/api/v1/athlete', createAthleteRouter(authRateLimit));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

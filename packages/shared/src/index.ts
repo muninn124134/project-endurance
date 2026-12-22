@@ -6,6 +6,39 @@ export const ROLES = ['COACH', 'ATHLETE'] as const;
 export const roleSchema = z.enum(ROLES);
 export type Role = z.infer<typeof roleSchema>;
 
+/** Shared name rule, used at registration and athlete onboarding. */
+export const nameSchema = z
+  .string()
+  .trim()
+  .min(2, 'Name is too short')
+  .max(100, 'Name is too long');
+
+// ---------- Athlete onboarding ----------
+
+export const TRAINING_EXPERIENCES = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as const;
+export const trainingExperienceSchema = z.enum(TRAINING_EXPERIENCES);
+export type TrainingExperience = z.infer<typeof trainingExperienceSchema>;
+
+export const PRIMARY_SPORTS = ['RUNNING', 'CYCLING', 'SWIMMING', 'OTHER'] as const;
+export const primarySportSchema = z.enum(PRIMARY_SPORTS);
+export type PrimarySport = z.infer<typeof primarySportSchema>;
+
+export const OTHER_SPORT_MAX_LENGTH = 60;
+
+/** Asked once, right after an athlete's first sign-in. */
+export const onboardingSchema = z
+  .object({
+    name: nameSchema,
+    experience: trainingExperienceSchema,
+    primarySport: primarySportSchema,
+    otherSport: z.string().trim().max(OTHER_SPORT_MAX_LENGTH).optional(),
+  })
+  .refine((input) => input.primarySport !== 'OTHER' || (input.otherSport?.length ?? 0) >= 2, {
+    path: ['otherSport'],
+    message: 'Tell us which sport',
+  });
+export type OnboardingInput = z.infer<typeof onboardingSchema>;
+
 // ---------- Auth input schemas (single source of truth for API and clients) ----------
 
 /** Emails are compared case-insensitively: trim + lowercase before validating and storing. */
@@ -28,7 +61,7 @@ export const passwordSchema = z
   .regex(/[0-9]/, 'Password must contain a digit');
 
 export const registerSchema = z.object({
-  name: z.string().trim().min(2, 'Name is too short').max(100, 'Name is too long'),
+  name: nameSchema,
   email: emailSchema,
   password: passwordSchema,
   roles: z
@@ -67,12 +100,23 @@ export const refreshTokenBodySchema = z.object({
 export const CLIENT_TYPE_HEADER = 'x-client-type';
 export const MOBILE_CLIENT_TYPE = 'mobile';
 
+export interface AthleteProfile {
+  experience: TrainingExperience;
+  primarySport: PrimarySport;
+  /** Set only when primarySport is OTHER. */
+  otherSport: string | null;
+}
+
 export interface UserProfile {
   id: string;
   name: string;
   email: string;
   roles: Role[];
   createdAt: string;
+  /** False while an athlete still has to answer the onboarding questions. Always true for non-athletes. */
+  onboardingComplete: boolean;
+  /** Present once an athlete has completed onboarding. */
+  athleteProfile: AthleteProfile | null;
 }
 
 export interface AuthSession {
