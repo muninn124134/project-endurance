@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { SPORT_LABELS, SPORT_PILL } from '../lib/workout-format';
 import { workoutsService } from '../services/workouts.service';
 import { Button } from './Button';
+import { WorkoutEditor } from './WorkoutEditor';
 import { CoachMessage, CompletionForm, CompletionSummary, WorkoutBody } from './workout-parts';
 
 const todayLocal = () => {
@@ -63,16 +64,12 @@ function TodayWorkoutCard({ workout, onEdit }: { workout: Workout; onEdit: () =>
   );
 }
 
-export function TodayPanel({
-  onEdit,
-  onAdd,
-}: {
-  onEdit: (workout: Workout) => void;
-  onAdd: (date: string) => void;
-}) {
+/** The athlete's own "today" panel below the week calendar. Self-scoped. */
+export function TodayPanel() {
   const today = todayLocal();
+  const [editor, setEditor] = useState<{ date: string; workout?: Workout } | null>(null);
   const query = useQuery({
-    queryKey: ['workouts', today, today],
+    queryKey: ['workouts', 'me', today, today],
     queryFn: () => workoutsService.list(today, today),
   });
   const workouts = query.data ?? [];
@@ -98,7 +95,7 @@ export function TodayPanel({
           <p className="text-sm text-slate-500">No workout planned for today.</p>
           <button
             type="button"
-            onClick={() => onAdd(today)}
+            onClick={() => setEditor({ date: today })}
             className="mt-3 text-sm font-medium text-emerald-700 hover:underline"
           >
             + Add workout
@@ -107,9 +104,21 @@ export function TodayPanel({
       ) : (
         <div className="space-y-4">
           {workouts.map((w) => (
-            <TodayWorkoutCard key={w.id} workout={w} onEdit={() => onEdit(w)} />
+            <TodayWorkoutCard
+              key={w.id}
+              workout={w}
+              onEdit={() => setEditor({ date: w.date, workout: w })}
+            />
           ))}
         </div>
+      )}
+
+      {editor && (
+        <WorkoutEditor
+          date={editor.date}
+          initial={editor.workout}
+          onClose={() => setEditor(null)}
+        />
       )}
     </section>
   );

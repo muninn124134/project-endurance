@@ -8,10 +8,13 @@ export function WorkoutDetail({
   workout,
   onEdit,
   onClose,
+  canComplete = true,
 }: {
   workout: Workout;
   onEdit: () => void;
   onClose: () => void;
+  /** False when a coach is viewing: only the athlete completes a workout. */
+  canComplete?: boolean;
 }) {
   const [completing, setCompleting] = useState(false);
   const done = workout.status === 'DONE';
@@ -31,6 +34,11 @@ export function WorkoutDetail({
             {SPORT_LABELS[workout.sport]}
           </span>
           {done && <span className="text-xs font-medium text-emerald-700">✓ Completed</span>}
+          {workout.createdByCoach && (
+            <span className="rounded-full bg-blue-50 px-2 py-0.5 text-[11px] font-medium text-blue-800">
+              From your coach
+            </span>
+          )}
         </div>
         <h2 className="mt-2 text-lg font-semibold">{workout.title}</h2>
         <p className="text-sm text-slate-500">
@@ -53,11 +61,13 @@ export function WorkoutDetail({
           </div>
         )}
 
-        {!done && completing && <CompletionForm workoutId={workout.id} onDone={onClose} />}
+        {canComplete && !done && completing && (
+          <CompletionForm workoutId={workout.id} onDone={onClose} />
+        )}
 
         <div className="mt-6 flex items-center justify-between">
           <div>
-            {!done && !completing && (
+            {canComplete && !done && !completing && (
               <Button onClick={() => setCompleting(true)}>Complete workout</Button>
             )}
           </div>

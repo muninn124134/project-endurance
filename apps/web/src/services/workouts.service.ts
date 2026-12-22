@@ -7,10 +7,13 @@ import type {
 import { apiRequest } from './api-client';
 
 export const workoutsService = {
-  list: (from: string, to: string) =>
-    apiRequest<{ workouts: Workout[] }>(
-      `/workouts?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}`,
-    ).then((data) => data.workouts),
+  list: (from: string, to: string, athleteId?: string) => {
+    const params = new URLSearchParams({ from, to });
+    if (athleteId) params.set('athleteId', athleteId);
+    return apiRequest<{ workouts: Workout[] }>(`/workouts?${params.toString()}`).then(
+      (data) => data.workouts,
+    );
+  },
 
   create: (input: CreateWorkoutInput) =>
     apiRequest<{ workout: Workout }>('/workouts', {

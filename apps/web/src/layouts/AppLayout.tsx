@@ -31,6 +31,11 @@ export function AppLayout() {
               <NavLink to="/" end className={navLinkClass}>
                 Calendar
               </NavLink>
+              {user?.roles.includes('COACH') && (
+                <NavLink to="/athletes" className={navLinkClass}>
+                  Athletes
+                </NavLink>
+              )}
               <NavLink to="/settings" className={navLinkClass}>
                 Settings
               </NavLink>

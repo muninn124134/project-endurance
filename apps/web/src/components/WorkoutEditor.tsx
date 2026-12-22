@@ -234,12 +234,16 @@ function StructureEditor({
 export function WorkoutEditor({
   date,
   initial,
+  athleteId,
   onClose,
 }: {
   date: string;
   initial?: Workout;
+  /** Present when a coach is editing one of their athletes: enables the coach message. */
+  athleteId?: string;
   onClose: () => void;
 }) {
+  const coachMode = Boolean(athleteId);
   const queryClient = useQueryClient();
   const [sport, setSport] = useState<PrimarySport>(initial?.sport ?? 'RUNNING');
   const [title, setTitle] = useState(initial?.title ?? '');
@@ -269,7 +273,7 @@ export function WorkoutEditor({
           : duration
             ? { durationMinutes: Math.max(1, Math.round(Number(duration))) }
             : {}),
-        ...(coachMessage.trim() ? { coachMessage: coachMessage.trim() } : {}),
+        ...(coachMode ? { athleteId, coachMessage: coachMessage.trim() } : {}),
       };
       return initial ? workoutsService.update(initial.id, input) : workoutsService.create(input);
     },
@@ -374,22 +378,24 @@ export function WorkoutEditor({
             </div>
           )}
 
-          <div>
-            <label
-              className="mb-1 block text-sm font-medium text-slate-700"
-              htmlFor="we-coach-message"
-            >
-              Coach message
-            </label>
-            <textarea
-              id="we-coach-message"
-              value={coachMessage}
-              onChange={(e) => setCoachMessage(e.target.value)}
-              rows={2}
-              placeholder="A note for the athlete about this session"
-              className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
-            />
-          </div>
+          {coachMode && (
+            <div>
+              <label
+                className="mb-1 block text-sm font-medium text-slate-700"
+                htmlFor="we-coach-message"
+              >
+                Coach message
+              </label>
+              <textarea
+                id="we-coach-message"
+                value={coachMessage}
+                onChange={(e) => setCoachMessage(e.target.value)}
+                rows={2}
+                placeholder="A note for the athlete about this session"
+                className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+              />
+            </div>
+          )}
 
           <div className="flex items-center justify-between pt-2">
             <div>

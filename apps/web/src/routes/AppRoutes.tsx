@@ -1,6 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from '../layouts/AppLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
+import { AthleteCalendarPage } from '../pages/AthleteCalendarPage';
+import { AthletesPage } from '../pages/AthletesPage';
 import { CalendarPage } from '../pages/CalendarPage';
 import { ChangePasswordPage } from '../pages/ChangePasswordPage';
 import { LoginPage } from '../pages/LoginPage';
@@ -23,6 +25,8 @@ export function AppRoutes() {
         <Route element={<RequireOnboarding />}>
           <Route element={<AppLayout />}>
             <Route path="/" element={<CalendarPage />} />
+            <Route path="/athletes" element={<AthletesPage />} />
+            <Route path="/athletes/:athleteId" element={<AthleteCalendarPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/account/password" element={<ChangePasswordPage />} />
           </Route>
