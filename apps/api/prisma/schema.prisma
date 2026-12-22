@@ -71,6 +71,10 @@ model Workout {
   structure       Json?
   /// A note from the athlete's coach about this workout.
   coachMessage    String?       @map("coach_message") @db.VarChar(1000)
+  /// Completion feedback from the athlete (set when status becomes DONE).
+  completedDate   DateTime?     @map("completed_date") @db.Date
+  rpe             Int?
+  athleteNote     String?       @map("athlete_note") @db.VarChar(1000)
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 

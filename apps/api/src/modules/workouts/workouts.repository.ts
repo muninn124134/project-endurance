@@ -41,6 +41,19 @@ export const workoutsRepository = {
     return count === 0 ? null : prisma.workout.findUnique({ where: { id } });
   },
 
+  /** Owner-scoped completion: marks DONE and stores the athlete's feedback. */
+  completeOwned: async (
+    id: string,
+    userId: string,
+    data: { completedDate: Date; rpe: number; athleteNote: string | null },
+  ) => {
+    const { count } = await prisma.workout.updateMany({
+      where: { id, userId },
+      data: { status: 'DONE', ...data },
+    });
+    return count === 0 ? null : prisma.workout.findUnique({ where: { id } });
+  },
+
   /** Owner-scoped delete; { count: 0 } means missing or someone else's. */
   deleteOwned: (id: string, userId: string) => prisma.workout.deleteMany({ where: { id, userId } }),
 };

@@ -167,6 +167,17 @@ export type CreateWorkoutInput = z.infer<typeof createWorkoutSchema>;
 export const updateWorkoutSchema = createWorkoutSchema;
 export type UpdateWorkoutInput = z.infer<typeof updateWorkoutSchema>;
 
+export const RPE_MIN = 0;
+export const RPE_MAX = 10;
+
+/** The athlete marks a workout done: the day they did it, how hard it felt, an optional note. */
+export const completeWorkoutSchema = z.object({
+  completedDate: dateOnlySchema,
+  rpe: z.number().int().min(RPE_MIN).max(RPE_MAX),
+  athleteNote: z.string().trim().max(COACH_MESSAGE_MAX_LENGTH).optional(),
+});
+export type CompleteWorkoutInput = z.infer<typeof completeWorkoutSchema>;
+
 /** Inclusive date range for listing a week. */
 export const workoutRangeSchema = z
   .object({ from: dateOnlySchema, to: dateOnlySchema })
@@ -183,6 +194,12 @@ export interface Workout {
   structure: WorkoutItem[] | null;
   /** A note from the athlete's coach about this workout; null when there is none. */
   coachMessage: string | null;
+  /** Completion feedback from the athlete, all null until the workout is marked done. */
+  completedDate: string | null;
+  /** Rate of perceived exertion, 0–10 (PSE). */
+  rpe: number | null;
+  /** The athlete's note to their coach left on completion. */
+  athleteNote: string | null;
 }
 
 // ---------- Auth input schemas (single source of truth for API and clients) ----------

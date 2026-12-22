@@ -225,3 +225,51 @@ describe('PUT /workouts/:id', () => {
     expect(mine.title).toBe('Draft');
   });
 });
+
+describe('POST /workouts/:id/completion', () => {
+  const complete = (token: string, id: string, body: object) =>
+    api().post(`${WORKOUTS}/${id}/completion`).set(auth(token)).send(body);
+
+  it('marks the workout done and stores the feedback', async () => {
+    const token = await tokenFor('ada@example.com');
+    const id = (await createWorkout(token, sample).expect(201)).body.data.workout.id;
+    const res = await complete(token, id, {
+      completedDate: '2026-12-18',
+      rpe: 7,
+      athleteNote: 'Legs felt heavy',
+    }).expect(200);
+    expect(res.body.data.workout).toMatchObject({
+      status: 'DONE',
+      completedDate: '2026-12-18',
+      rpe: 7,
+      athleteNote: 'Legs felt heavy',
+    });
+  });
+
+  it('keeps the note optional and accepts the RPE range ends', async () => {
+    const token = await tokenFor('ada@example.com');
+    const id = (await createWorkout(token, sample).expect(201)).body.data.workout.id;
+    const res = await complete(token, id, { completedDate: '2026-12-18', rpe: 0 }).expect(200);
+    expect(res.body.data.workout).toMatchObject({ status: 'DONE', rpe: 0, athleteNote: null });
+  });
+
+  it('requires date and a valid RPE', async () => {
+    const token = await tokenFor('ada@example.com');
+    const id = (await createWorkout(token, sample).expect(201)).body.data.workout.id;
+    await complete(token, id, { rpe: 5 }).expect(400); // missing date
+    await complete(token, id, { completedDate: '2026-12-18' }).expect(400); // missing rpe
+    await complete(token, id, { completedDate: '2026-12-18', rpe: 11 }).expect(400); // out of range
+  });
+
+  it('cannot complete another user\u2019s workout (404, still planned)', async () => {
+    const ada = await tokenFor('ada@example.com');
+    const bob = await tokenFor('bob@example.com');
+    const id = (await createWorkout(ada, sample).expect(201)).body.data.workout.id;
+
+    await complete(bob, id, { completedDate: '2026-12-18', rpe: 9 }).expect(404);
+
+    const mine = (await listWeek(ada).expect(200)).body.data.workouts[0];
+    expect(mine.status).toBe('PLANNED');
+    expect(mine.rpe).toBeNull();
+  });
+});

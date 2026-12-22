@@ -1,4 +1,4 @@
-import { createWorkoutSchema, updateWorkoutSchema } from '@endurance/shared';
+import { completeWorkoutSchema, createWorkoutSchema, updateWorkoutSchema } from '@endurance/shared';
 import { Router } from 'express';
 import { authenticate } from '../../middlewares/authenticate';
 import { csrfProtection } from '../../middlewares/csrf';
@@ -30,6 +30,13 @@ export function createWorkoutsRouter(writeLimit: number): Router {
     csrfProtection,
     validateBody(updateWorkoutSchema),
     workoutsController.update,
+  );
+  router.post(
+    '/:id/completion',
+    writeLimiter,
+    csrfProtection,
+    validateBody(completeWorkoutSchema),
+    workoutsController.complete,
   );
   router.delete('/:id', writeLimiter, csrfProtection, workoutsController.remove);
 

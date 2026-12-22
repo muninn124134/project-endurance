@@ -1,5 +1,6 @@
 import {
   totalWorkoutMinutes,
+  type CompleteWorkoutInput,
   type CreateWorkoutInput,
   type UpdateWorkoutInput,
   type Workout,
@@ -23,6 +24,9 @@ const toWorkout = (row: WorkoutRow): Workout => ({
   status: row.status,
   structure: (row.structure as WorkoutItem[] | null) ?? null,
   coachMessage: row.coachMessage,
+  completedDate: row.completedDate ? toDay(row.completedDate) : null,
+  rpe: row.rpe,
+  athleteNote: row.athleteNote,
 });
 
 /** When a workout has a structure, its total minutes are the source of truth for the card. */
@@ -54,6 +58,16 @@ export const workoutsService = {
 
   async update(userId: string, id: string, input: UpdateWorkoutInput): Promise<Workout> {
     const row = await workoutsRepository.updateOwned(id, userId, toFields(input));
+    if (!row) throw notFound('WORKOUT_NOT_FOUND', 'Workout not found');
+    return toWorkout(row);
+  },
+
+  async complete(userId: string, id: string, input: CompleteWorkoutInput): Promise<Workout> {
+    const row = await workoutsRepository.completeOwned(id, userId, {
+      completedDate: parseDay(input.completedDate),
+      rpe: input.rpe,
+      athleteNote: input.athleteNote || null,
+    });
     if (!row) throw notFound('WORKOUT_NOT_FOUND', 'Workout not found');
     return toWorkout(row);
   },
