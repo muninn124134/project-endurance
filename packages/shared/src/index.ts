@@ -281,6 +281,28 @@ export const refreshTokenBodySchema = z.object({
   refreshToken: z.string().min(1).max(512).optional(),
 });
 
+// ---------- Coach ↔ athlete links ----------
+
+export const COACH_CODE_MAX_LENGTH = 16;
+
+/** An athlete links to a coach by entering the coach's code. */
+export const linkCoachSchema = z.object({
+  code: z
+    .string()
+    .trim()
+    .min(1, 'Enter a code')
+    .max(COACH_CODE_MAX_LENGTH)
+    .transform((code) => code.toUpperCase()),
+});
+export type LinkCoachInput = z.infer<typeof linkCoachSchema>;
+
+/** A linked coach or athlete, as shown in lists. */
+export interface LinkedPerson {
+  id: string;
+  name: string;
+  email: string;
+}
+
 // ---------- API contract ----------
 
 /** Header a native client sends so refresh tokens are returned in the body instead of a cookie. */
