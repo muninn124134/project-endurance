@@ -2,6 +2,7 @@ import type { CoachAthleteCount, PrimarySport, Role, TrainingExperience } from '
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Alert } from '../components/Alert';
+import { MyCoaches } from '../components/MyCoaches';
 import { useAuth } from '../hooks/useAuth';
 import { authService } from '../services/auth.service';
 
@@ -93,6 +94,8 @@ export function SettingsPage() {
           </dl>
         </div>
       )}
+
+      {user.roles.includes('ATHLETE') && <MyCoaches />}
 
       {user.coachProfile && (
         <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
