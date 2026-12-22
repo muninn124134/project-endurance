@@ -243,7 +243,6 @@ export function WorkoutEditor({
   const queryClient = useQueryClient();
   const [sport, setSport] = useState<PrimarySport>(initial?.sport ?? 'RUNNING');
   const [title, setTitle] = useState(initial?.title ?? '');
-  const [done, setDone] = useState(initial?.status === 'DONE');
   const [structure, setStructure] = useState<WorkoutItem[]>(initial?.structure ?? []);
   const [duration, setDuration] = useState(
     initial && !initial.structure && initial.durationMinutes ? String(initial.durationMinutes) : '',
@@ -263,7 +262,8 @@ export function WorkoutEditor({
         date: initial?.date ?? date,
         sport,
         title: title.trim(),
-        status: done ? 'DONE' : 'PLANNED',
+        // Completion is its own flow; editing preserves whatever status the workout has.
+        status: initial?.status ?? 'PLANNED',
         ...(structure.length
           ? { structure }
           : duration
@@ -390,16 +390,6 @@ export function WorkoutEditor({
               className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
             />
           </div>
-
-          <label className="flex items-center gap-2 text-sm text-slate-700">
-            <input
-              type="checkbox"
-              checked={done}
-              onChange={(e) => setDone(e.target.checked)}
-              className="size-4 accent-emerald-600"
-            />
-            Mark as completed
-          </label>
 
           <div className="flex items-center justify-between pt-2">
             <div>
