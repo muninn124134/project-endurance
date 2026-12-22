@@ -50,6 +50,7 @@ export type WorkoutStatus = z.infer<typeof workoutStatusSchema>;
 
 export const WORKOUT_TITLE_MAX_LENGTH = 80;
 export const STEP_LABEL_MAX_LENGTH = 60;
+export const COACH_MESSAGE_MAX_LENGTH = 1000;
 
 // ---------- Workout structure (steps and loops) ----------
 
@@ -157,6 +158,8 @@ export const createWorkoutSchema = z.object({
   durationMinutes: z.number().int().positive().max(1440).optional(),
   status: workoutStatusSchema.optional(),
   structure: workoutStructureSchema.optional(),
+  // Set by the athlete's coach (phase 2); kept here so it round-trips through create/update.
+  coachMessage: z.string().trim().max(COACH_MESSAGE_MAX_LENGTH).optional(),
 });
 export type CreateWorkoutInput = z.infer<typeof createWorkoutSchema>;
 
@@ -178,6 +181,8 @@ export interface Workout {
   status: WorkoutStatus;
   /** Ordered steps and loops; null for a plain workout with no structure. */
   structure: WorkoutItem[] | null;
+  /** A note from the athlete's coach about this workout; null when there is none. */
+  coachMessage: string | null;
 }
 
 // ---------- Auth input schemas (single source of truth for API and clients) ----------

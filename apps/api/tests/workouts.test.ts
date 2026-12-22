@@ -136,6 +136,18 @@ describe('workout structure (steps and loops)', () => {
     expect(res.body.data.workout.structure[1]).toMatchObject({ kind: 'LOOP', repeat: 6 });
   });
 
+  it('round-trips a coach message', async () => {
+    const token = await tokenFor('ada@example.com');
+    const res = await createWorkout(token, {
+      date: '2026-12-18',
+      sport: 'RUNNING',
+      title: 'Easy run',
+      durationMinutes: 40,
+      coachMessage: 'Keep it easy, zone 2 only.',
+    }).expect(201);
+    expect(res.body.data.workout.coachMessage).toBe('Keep it easy, zone 2 only.');
+  });
+
   it('accepts a distance target', async () => {
     const token = await tokenFor('ada@example.com');
     const res = await createWorkout(token, {

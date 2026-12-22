@@ -10,6 +10,7 @@ export interface NewWorkout {
   durationMinutes: number | null;
   status: WorkoutStatus;
   structure: WorkoutItem[] | null;
+  coachMessage: string | null;
 }
 
 /** Fields a user may change on an existing workout (owner never changes). */

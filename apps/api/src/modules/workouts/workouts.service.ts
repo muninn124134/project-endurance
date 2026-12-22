@@ -22,6 +22,7 @@ const toWorkout = (row: WorkoutRow): Workout => ({
   durationMinutes: row.durationMinutes,
   status: row.status,
   structure: (row.structure as WorkoutItem[] | null) ?? null,
+  coachMessage: row.coachMessage,
 });
 
 /** When a workout has a structure, its total minutes are the source of truth for the card. */
@@ -37,6 +38,7 @@ const toFields = (input: CreateWorkoutInput): WorkoutUpdate => ({
   durationMinutes: resolveDuration(input),
   status: input.status ?? 'PLANNED',
   structure: input.structure ?? null,
+  coachMessage: input.coachMessage || null,
 });
 
 export const workoutsService = {
