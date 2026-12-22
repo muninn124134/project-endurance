@@ -1,5 +1,6 @@
 import type { PrimarySport, Role, TrainingExperience } from '@endurance/shared';
 import { useQuery } from '@tanstack/react-query';
+import { Link } from 'react-router';
 import { Alert } from '../components/Alert';
 import { useAuth } from '../hooks/useAuth';
 import { authService } from '../services/auth.service';
@@ -17,10 +18,8 @@ const SPORT_LABELS: Record<PrimarySport, string> = {
   OTHER: 'Other',
 };
 
-export function DashboardPage() {
+export function SettingsPage() {
   const { user: sessionUser } = useAuth();
-  // Fetched through the authenticated client: this is the request that transparently
-  // refreshes an expired access token, or ends the session if it can no longer be renewed.
   const profile = useQuery({
     queryKey: ['auth', 'profile'],
     queryFn: authService.getProfile,
@@ -33,8 +32,8 @@ export function DashboardPage() {
   return (
     <section className="space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Welcome, {user.name}</h1>
-        <p className="mt-1 text-sm text-slate-600">You are signed in to Endurance Project.</p>
+        <h1 className="text-2xl font-semibold tracking-tight">Settings</h1>
+        <p className="mt-1 text-sm text-slate-600">Your account and personal data.</p>
       </div>
 
       {profile.isError && (
@@ -90,9 +89,15 @@ export function DashboardPage() {
         </div>
       )}
 
-      <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-sm text-slate-600">
-        Training plans, workouts and feedback will appear here in upcoming releases.
-      </p>
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+        <h2 className="text-sm font-semibold text-slate-900">Security</h2>
+        <Link
+          to="/account/password"
+          className="mt-3 inline-block text-sm font-medium text-emerald-700 hover:underline"
+        >
+          Change password
+        </Link>
+      </div>
     </section>
   );
 }

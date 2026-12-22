@@ -1,11 +1,12 @@
 import { Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from '../layouts/AppLayout';
 import { AuthLayout } from '../layouts/AuthLayout';
+import { CalendarPage } from '../pages/CalendarPage';
 import { ChangePasswordPage } from '../pages/ChangePasswordPage';
-import { DashboardPage } from '../pages/DashboardPage';
 import { LoginPage } from '../pages/LoginPage';
 import { OnboardingPage } from '../pages/OnboardingPage';
 import { RegisterPage } from '../pages/RegisterPage';
+import { SettingsPage } from '../pages/SettingsPage';
 import { ProtectedRoute, PublicOnlyRoute, RequireOnboarding } from './guards';
 
 export function AppRoutes() {
@@ -21,12 +22,13 @@ export function AppRoutes() {
         <Route path="/onboarding" element={<OnboardingPage />} />
         <Route element={<RequireOnboarding />}>
           <Route element={<AppLayout />}>
-            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/" element={<CalendarPage />} />
+            <Route path="/settings" element={<SettingsPage />} />
             <Route path="/account/password" element={<ChangePasswordPage />} />
           </Route>
         </Route>
       </Route>
-      <Route path="*" element={<Navigate to="/dashboard" replace />} />
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

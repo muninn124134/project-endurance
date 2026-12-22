@@ -37,11 +37,11 @@ export function OnboardingPage() {
   });
   const { formError, onSubmit } = useFormSubmit<OnboardingInput>(async (values) => {
     await completeOnboarding(values);
-    navigate('/dashboard', { replace: true });
+    navigate('/', { replace: true });
   }, setError);
 
   // Athletes who already answered (and every non-athlete) have nothing to do here.
-  if (user && user.onboardingComplete) return <Navigate to="/dashboard" replace />;
+  if (user && user.onboardingComplete) return <Navigate to="/" replace />;
 
   const showOtherSport = watch('primarySport') === 'OTHER';
 

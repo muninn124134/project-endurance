@@ -35,7 +35,7 @@ export function PublicOnlyRoute() {
   if (isLoading) return <FullPageLoader />;
   if (user) {
     const from: unknown = location.state?.from;
-    return <Navigate to={typeof from === 'string' ? from : '/dashboard'} replace />;
+    return <Navigate to={typeof from === 'string' ? from : '/'} replace />;
   }
   return <Outlet />;
 }
