@@ -37,6 +37,12 @@ enum WorkoutStatus {
   DONE
 }
 
+enum CoachAthleteCount {
+  NONE
+  FEW
+  MANY
+}
+
 model User {
   id           String   @id @default(uuid()) @db.Uuid
   name         String   @db.VarChar(100)
@@ -46,13 +52,19 @@ model User {
   /// Embedded in every access token. Incrementing it (on password change) invalidates
   /// all access tokens issued before.
   tokenVersion Int      @default(0) @map("token_version")
+  /// Unique code a coach shares; an athlete enters it to link. Null until the user is a coach.
+  coachCode    String?  @unique @map("coach_code") @db.VarChar(16)
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
   roles           UserRole[]
   refreshSessions RefreshSession[]
   athleteProfile  AthleteProfile?
-  workouts        Workout[]
+  coachProfile    CoachProfile?
+  workouts        Workout[]        @relation("WorkoutOwner")
+  createdWorkouts Workout[]        @relation("WorkoutCreator")
+  athletesCoached CoachAthlete[]   @relation("CoachLink")
+  coachLinks      CoachAthlete[]   @relation("AthleteLink")
 
   @@map("users")
 }
@@ -75,10 +87,13 @@ model Workout {
   completedDate   DateTime?     @map("completed_date") @db.Date
   rpe             Int?
   athleteNote     String?       @map("athlete_note") @db.VarChar(1000)
+  /// Who created the workout (the athlete, or a coach). Null if that user was deleted.
+  createdById     String?       @map("created_by_id") @db.Uuid
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User  @relation("WorkoutOwner", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy User? @relation("WorkoutCreator", fields: [createdById], references: [id], onDelete: SetNull)
 
   @@index([userId, date])
   @@map("workouts")
@@ -97,6 +112,33 @@ model AthleteProfile {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@map("athlete_profiles")
+}
+
+/// Answers a coach gives at onboarding. Athletes never get a row.
+model CoachProfile {
+  userId        String            @id @map("user_id") @db.Uuid
+  athleteCount  CoachAthleteCount @map("athlete_count")
+  sportsCoached PrimarySport[]    @map("sports_coached")
+  createdAt     DateTime          @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt     DateTime          @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("coach_profiles")
+}
+
+/// A link between a coach and an athlete. An athlete may have several coaches.
+model CoachAthlete {
+  coachId   String   @map("coach_id") @db.Uuid
+  athleteId String   @map("athlete_id") @db.Uuid
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  coach   User @relation("CoachLink", fields: [coachId], references: [id], onDelete: Cascade)
+  athlete User @relation("AthleteLink", fields: [athleteId], references: [id], onDelete: Cascade)
+
+  @@id([coachId, athleteId])
+  @@index([athleteId])
+  @@map("coach_athletes")
 }
 
 /// One row per (user, role). The composite key makes duplicate roles impossible.

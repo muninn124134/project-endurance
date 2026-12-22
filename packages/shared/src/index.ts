@@ -25,10 +25,13 @@ export type PrimarySport = z.infer<typeof primarySportSchema>;
 
 export const OTHER_SPORT_MAX_LENGTH = 60;
 
-/** Asked once, right after an athlete's first sign-in. */
-export const onboardingSchema = z
+export const COACH_ATHLETE_COUNTS = ['NONE', 'FEW', 'MANY'] as const;
+export const coachAthleteCountSchema = z.enum(COACH_ATHLETE_COUNTS);
+export type CoachAthleteCount = z.infer<typeof coachAthleteCountSchema>;
+
+/** Athlete onboarding answers. */
+export const athleteProfileInputSchema = z
   .object({
-    name: nameSchema,
     experience: trainingExperienceSchema,
     primarySport: primarySportSchema,
     otherSport: z.string().trim().max(OTHER_SPORT_MAX_LENGTH).optional(),
@@ -37,6 +40,27 @@ export const onboardingSchema = z
     path: ['otherSport'],
     message: 'Tell us which sport',
   });
+export type AthleteProfileInput = z.infer<typeof athleteProfileInputSchema>;
+
+/** Coach onboarding answers. */
+export const coachProfileInputSchema = z.object({
+  athleteCount: coachAthleteCountSchema,
+  sportsCoached: z
+    .array(primarySportSchema)
+    .min(1, 'Pick at least one sport')
+    .refine((sports) => new Set(sports).size === sports.length, 'Sports must be unique'),
+});
+export type CoachProfileInput = z.infer<typeof coachProfileInputSchema>;
+
+/**
+ * Asked once, right after first sign-in. Each block is optional here, but the API requires the
+ * block for every role the account actually has (athlete and/or coach).
+ */
+export const onboardingSchema = z.object({
+  name: nameSchema,
+  athlete: athleteProfileInputSchema.optional(),
+  coach: coachProfileInputSchema.optional(),
+});
 export type OnboardingInput = z.infer<typeof onboardingSchema>;
 
 // ---------- Workouts ----------
@@ -270,16 +294,25 @@ export interface AthleteProfile {
   otherSport: string | null;
 }
 
+export interface CoachProfile {
+  athleteCount: CoachAthleteCount;
+  sportsCoached: PrimarySport[];
+}
+
 export interface UserProfile {
   id: string;
   name: string;
   email: string;
   roles: Role[];
   createdAt: string;
-  /** False while an athlete still has to answer the onboarding questions. Always true for non-athletes. */
+  /** False while a role the account has still needs its onboarding answers. */
   onboardingComplete: boolean;
   /** Present once an athlete has completed onboarding. */
   athleteProfile: AthleteProfile | null;
+  /** Present once a coach has completed onboarding. */
+  coachProfile: CoachProfile | null;
+  /** The code a coach shares so athletes can link to them; only present for coaches. */
+  coachCode: string | null;
 }
 
 export interface AuthSession {

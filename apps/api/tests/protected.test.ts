@@ -27,9 +27,11 @@ describe('GET /auth/me', () => {
       email: validUser.email,
       roles: ['COACH'],
       createdAt: expect.any(String),
-      // A coach has no athlete onboarding to do.
-      onboardingComplete: true,
+      // A freshly-registered coach still has to answer the coach onboarding.
+      onboardingComplete: false,
       athleteProfile: null,
+      coachProfile: null,
+      coachCode: null,
     });
   });
 

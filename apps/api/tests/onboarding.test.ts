@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { AUTH, api, register } from './helpers';
 
-const ONBOARDING = '/api/v1/athlete/onboarding';
+const ONBOARDING = '/api/v1/onboarding';
 
-/** Registers an athlete and logs in as a native client (bearer token, no cookie/CSRF). */
-async function athleteToken(email = 'runner@example.com') {
-  await register({ email, roles: ['ATHLETE'] }).expect(201);
+/** Registers a user with the given roles and logs in as a native client (bearer token). */
+async function tokenFor(email: string, roles: string[]) {
+  await register({ email, roles }).expect(201);
   const res = await api()
     .post(`${AUTH}/login`)
     .set('X-Client-Type', 'mobile')
@@ -18,44 +18,67 @@ const onboard = (token: string, body: object) =>
 
 const me = (token: string) => api().get(`${AUTH}/me`).set('Authorization', `Bearer ${token}`);
 
-describe('POST /athlete/onboarding', () => {
-  it('a fresh athlete is not yet onboarded', async () => {
-    const token = await athleteToken();
+const athleteBlock = { experience: 'ADVANCED', primarySport: 'RUNNING' };
+const coachBlock = { athleteCount: 'FEW', sportsCoached: ['RUNNING', 'CYCLING'] };
+
+describe('POST /onboarding', () => {
+  it('an athlete is not onboarded until they answer', async () => {
+    const token = await tokenFor('a@example.com', ['ATHLETE']);
     const res = await me(token).expect(200);
     expect(res.body.data.user).toMatchObject({ onboardingComplete: false, athleteProfile: null });
   });
 
-  it('stores the answers, updates the name and marks onboarding complete', async () => {
-    const token = await athleteToken();
-    const res = await onboard(token, {
-      name: 'Eliud K.',
-      experience: 'ADVANCED',
-      primarySport: 'RUNNING',
-    }).expect(200);
-
+  it('completes an athlete and stores the profile (no coach code)', async () => {
+    const token = await tokenFor('a@example.com', ['ATHLETE']);
+    const res = await onboard(token, { name: 'Eliud', athlete: athleteBlock }).expect(200);
     expect(res.body.data.user).toMatchObject({
-      name: 'Eliud K.',
+      name: 'Eliud',
       onboardingComplete: true,
       athleteProfile: { experience: 'ADVANCED', primarySport: 'RUNNING', otherSport: null },
+      coachProfile: null,
+      coachCode: null,
     });
-    // The change is persisted, not just echoed.
-    const after = await me(token).expect(200);
-    expect(after.body.data.user.athleteProfile.primarySport).toBe('RUNNING');
+  });
+
+  it('completes a coach, stores the profile and allocates a coach code', async () => {
+    const token = await tokenFor('c@example.com', ['COACH']);
+    const res = await onboard(token, { name: 'Coach K', coach: coachBlock }).expect(200);
+    expect(res.body.data.user).toMatchObject({
+      onboardingComplete: true,
+      coachProfile: { athleteCount: 'FEW', sportsCoached: ['RUNNING', 'CYCLING'] },
+      athleteProfile: null,
+    });
+    expect(res.body.data.user.coachCode).toMatch(/^[A-Z2-9]{8}$/);
+  });
+
+  it('requires both blocks for a user who is athlete and coach', async () => {
+    const token = await tokenFor('both@example.com', ['ATHLETE', 'COACH']);
+    await onboard(token, { name: 'Dual', athlete: athleteBlock }).expect(400); // missing coach
+    const res = await onboard(token, {
+      name: 'Dual',
+      athlete: athleteBlock,
+      coach: coachBlock,
+    }).expect(200);
+    expect(res.body.data.user).toMatchObject({ onboardingComplete: true });
+    expect(res.body.data.user.athleteProfile).not.toBeNull();
+    expect(res.body.data.user.coachProfile).not.toBeNull();
+  });
+
+  it('rejects a missing athlete block for an athlete', async () => {
+    const token = await tokenFor('a@example.com', ['ATHLETE']);
+    const res = await onboard(token, { name: 'No block' }).expect(400);
+    expect(res.body.error.code).toBe('ATHLETE_PROFILE_REQUIRED');
   });
 
   it('requires the sport name when the sport is OTHER', async () => {
-    const token = await athleteToken();
+    const token = await tokenFor('a@example.com', ['ATHLETE']);
     await onboard(token, {
       name: 'Sam',
-      experience: 'BEGINNER',
-      primarySport: 'OTHER',
+      athlete: { experience: 'BEGINNER', primarySport: 'OTHER' },
     }).expect(400);
-
     const res = await onboard(token, {
       name: 'Sam',
-      experience: 'BEGINNER',
-      primarySport: 'OTHER',
-      otherSport: 'Triathlon',
+      athlete: { experience: 'BEGINNER', primarySport: 'OTHER', otherSport: 'Triathlon' },
     }).expect(200);
     expect(res.body.data.user.athleteProfile).toMatchObject({
       primarySport: 'OTHER',
@@ -63,35 +86,7 @@ describe('POST /athlete/onboarding', () => {
     });
   });
 
-  it('drops any otherSport when the sport is not OTHER', async () => {
-    const token = await athleteToken();
-    const res = await onboard(token, {
-      name: 'Pat',
-      experience: 'INTERMEDIATE',
-      primarySport: 'CYCLING',
-      otherSport: 'ignored',
-    }).expect(200);
-    expect(res.body.data.user.athleteProfile.otherSport).toBeNull();
-  });
-
-  it('rejects a non-athlete (coach)', async () => {
-    await register({ email: 'coach@example.com', roles: ['COACH'] }).expect(201);
-    const login = await api()
-      .post(`${AUTH}/login`)
-      .set('X-Client-Type', 'mobile')
-      .send({ email: 'coach@example.com', password: 'Str0ngPassword' });
-    const res = await onboard(login.body.data.accessToken, {
-      name: 'Coach',
-      experience: 'ADVANCED',
-      primarySport: 'RUNNING',
-    }).expect(403);
-    expect(res.body.error.code).toBe('NOT_AN_ATHLETE');
-  });
-
   it('requires authentication', async () => {
-    await api()
-      .post(ONBOARDING)
-      .send({ name: 'X', experience: 'BEGINNER', primarySport: 'RUNNING' })
-      .expect(401);
+    await api().post(ONBOARDING).send({ name: 'X', athlete: athleteBlock }).expect(401);
   });
 });

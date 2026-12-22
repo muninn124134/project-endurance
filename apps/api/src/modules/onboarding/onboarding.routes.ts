@@ -4,11 +4,11 @@ import { authenticate } from '../../middlewares/authenticate';
 import { csrfProtection } from '../../middlewares/csrf';
 import { createRateLimiter } from '../../middlewares/rate-limit';
 import { validateBody } from '../../middlewares/validate';
-import { athleteController } from './athlete.controller';
+import { onboardingController } from './onboarding.controller';
 
-export function createAthleteRouter(onboardingLimit: number): Router {
+export function createOnboardingRouter(limit: number): Router {
   const router = Router();
-  const limiter = createRateLimiter('onboarding', onboardingLimit);
+  const limiter = createRateLimiter('onboarding', limit);
 
   router.use((_req, res, next) => {
     res.set('Cache-Control', 'no-store');
@@ -16,12 +16,12 @@ export function createAthleteRouter(onboardingLimit: number): Router {
   });
 
   router.post(
-    '/onboarding',
+    '/',
     limiter,
     csrfProtection,
     authenticate,
     validateBody(onboardingSchema),
-    athleteController.completeOnboarding,
+    onboardingController.complete,
   );
 
   return router;

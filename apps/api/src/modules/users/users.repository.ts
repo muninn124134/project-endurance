@@ -1,10 +1,11 @@
-import type { OnboardingInput, Role } from '@endurance/shared';
+import type { CoachAthleteCount, PrimarySport, Role, TrainingExperience } from '@endurance/shared';
 import { prisma } from '../../database/prisma';
 import { Prisma } from '../../generated/prisma/client';
 
 export const withRoles = {
   roles: { select: { role: true } },
   athleteProfile: true,
+  coachProfile: true,
 } satisfies Prisma.UserInclude;
 export type UserWithRoles = Prisma.UserGetPayload<{ include: typeof withRoles }>;
 
@@ -15,10 +16,24 @@ export interface NewUser {
   roles: Role[];
 }
 
-/** The persisted part of an onboarding answer (name is stored on the user, not here). */
-export type AthleteProfileData = Pick<OnboardingInput, 'experience' | 'primarySport'> & {
+export interface AthleteProfileData {
+  experience: TrainingExperience;
+  primarySport: PrimarySport;
   otherSport: string | null;
-};
+}
+
+export interface CoachProfileData {
+  athleteCount: CoachAthleteCount;
+  sportsCoached: PrimarySport[];
+}
+
+export interface OnboardingData {
+  userId: string;
+  name: string;
+  athlete?: AthleteProfileData;
+  coach?: CoachProfileData;
+  coachCode?: string;
+}
 
 export const usersRepository = {
   findByEmail: (email: string) => prisma.user.findUnique({ where: { email }, include: withRoles }),
@@ -35,13 +50,22 @@ export const usersRepository = {
       include: withRoles,
     }),
 
-  /** Saves the onboarding answers and the (possibly edited) name in one transaction. */
-  saveOnboarding: (userId: string, name: string, profile: AthleteProfileData) =>
+  findByCoachCode: (code: string) =>
+    prisma.user.findUnique({ where: { coachCode: code }, include: withRoles }),
+
+  /** Saves the onboarding answers, the name, and (for a new coach) the coach code in one write. */
+  saveOnboarding: (data: OnboardingData) =>
     prisma.user.update({
-      where: { id: userId },
+      where: { id: data.userId },
       data: {
-        name,
-        athleteProfile: { upsert: { create: profile, update: profile } },
+        name: data.name,
+        ...(data.coachCode ? { coachCode: data.coachCode } : {}),
+        ...(data.athlete
+          ? { athleteProfile: { upsert: { create: data.athlete, update: data.athlete } } }
+          : {}),
+        ...(data.coach
+          ? { coachProfile: { upsert: { create: data.coach, update: data.coach } } }
+          : {}),
       },
       include: withRoles,
     }),
