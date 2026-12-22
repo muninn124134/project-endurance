@@ -3,6 +3,7 @@ import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Alert } from '../components/Alert';
 import { Button } from '../components/Button';
+import { TodayPanel } from '../components/TodayPanel';
 import { WorkoutDetail } from '../components/WorkoutDetail';
 import { WorkoutEditor } from '../components/WorkoutEditor';
 import { SPORT_LABELS, SPORT_PILL } from '../lib/workout-format';
@@ -151,6 +152,11 @@ export function CalendarPage() {
           );
         })}
       </div>
+
+      <TodayPanel
+        onEdit={(w) => setEditor({ date: w.date, workout: w })}
+        onAdd={(d) => setEditor({ date: d })}
+      />
 
       {detail && (
         <WorkoutDetail
