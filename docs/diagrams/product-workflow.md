@@ -1,51 +1,42 @@
 # Product workflow
 
-> **Status:** this is the _target_ workflow. Today only the first step (registration/login and
-> role identification) is implemented. Everything from "Coach dashboard / Athlete dashboard"
-> onwards is planned.
+> **Status:** implemented today, except the mobile client and email flows. The coach-athlete
+> link is created by **code** (not invitation/approval); completion is planned/done with an RPE
+> (no "partially completed/missed" status yet).
 
 ```mermaid
 flowchart TD
     start([Start]) --> auth[User registers or logs in]
-    auth --> roles{Identify user roles}
-    roles -->|COACH| coachDash[Coach dashboard]
-    roles -->|ATHLETE| athleteDash[Athlete dashboard]
+    auth --> onboard[Onboarding: athlete and/or coach profile]
+    onboard --> roles{Roles}
+    roles -->|COACH| coachArea[Athletes list]
+    roles -->|ATHLETE| athleteArea[Training calendar]
 
-    subgraph relationship["Coach-athlete relationship"]
-        invite[Coach invites an athlete]
-        request[Athlete requests a coach]
-        approve{Receiving party approves?}
-        active[Relationship active]
-        declined([Request declined])
-        invite --> approve
-        request --> approve
-        approve -->|Yes| active
-        approve -->|No| declined
+    subgraph relationship["Coach-athlete link (by code)"]
+        share[Coach shares their code]
+        enter[Athlete enters the code]
+        linked[Link active - many-to-many]
+        share --> enter --> linked
     end
 
-    coachDash --> invite
-    athleteDash --> request
-    active --> create[Coach creates a training plan or workout]
-    create --> assign[Coach assigns the workout to the athlete]
-    assign --> receive[Athlete receives the workout]
-    receive --> view[Athlete views the instructions]
-    view --> execute[Athlete executes the training]
-    execute --> status[Athlete registers the status: completed, partially completed or missed]
-    status --> feedback[Athlete submits feedback]
-    feedback --> review[Coach receives the feedback]
-    review --> analyze[Coach analyzes the execution]
-    analyze --> adjust{Does the plan need adjustment?}
+    coachArea --> share
+    athleteArea --> enter
+    linked --> create[Coach or athlete creates a workout<br/>steps and nested loops, on a day]
+    create --> view[Athlete opens it: sees the structure<br/>and the coach message]
+    view --> execute[Athlete trains]
+    execute --> complete[Athlete completes it:<br/>date, RPE 0-10, note to the coach]
+    complete --> review[Coach sees the completion and feedback]
+    review --> adjust{Adjust the plan?}
     adjust -->|Yes| create
-    adjust -->|No, continue the plan| assign
+    adjust -->|No| view
 ```
 
-## Relationship rules
+## Link and authorization rules
 
-- The coach-athlete relationship is **many-to-many**: a coach has many athletes and an athlete
-  can have many coaches.
-- One account can hold both roles (`COACH` and `ATHLETE`) and therefore sees both dashboards.
-- A coach can **invite** an athlete; an athlete can **request** a coach.
-- The **receiving party must approve** before the relationship becomes active.
-- An active relationship is what will **authorize access** to shared resources: a coach will only
-  see workouts and feedback of athletes they have an active relationship with, and vice versa.
-  This check will always run on the backend.
+- The coach-athlete link is **many-to-many**: a coach has many athletes and an athlete can have
+  many coaches. One account can hold both roles (`COACH` and `ATHLETE`).
+- The link is created by **code**: a coach shares their code, an athlete enters it, and the link
+  becomes active immediately. Either side can remove it.
+- An active link **authorizes access** on the backend: an athlete and each of their linked
+  coaches can create, edit and delete that athlete's workouts; a coach reaches only their own
+  athletes. **Only the athlete** completes a workout; **only a coach** writes the coach message.

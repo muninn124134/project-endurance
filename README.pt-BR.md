@@ -11,9 +11,11 @@ ninguém tem uma visão confiável do que foi realmente feito. O objetivo do End
 todo o ciclo (planejar, atribuir, executar, relatar, ajustar) em um só lugar, para ciclismo,
 corrida, natação e qualquer outro esporte.
 
-> **Estágio do projeto:** fundação. O monorepo, o ambiente de desenvolvimento e um
-> **sistema de autenticação** completo e testado estão implementados. As funcionalidades de
-> treino estão planejadas e são descritas abaixo como tal.
+> **Estágio do projeto:** o sistema de autenticação, o onboarding de atleta e de treinador, os
+> vínculos treinador-atleta (por código) e o calendário de treinos com treinos estruturados
+> (etapas e loops aninhados), conclusão com PSE e feedback do atleta estão implementados e
+> testados. O app mobile, os fluxos por e-mail e a infraestrutura em nuvem seguem planejados e
+> são descritos abaixo como tal.
 
 ## Sumário
 
@@ -45,15 +47,15 @@ corrida, natação e qualquer outro esporte.
 
 ## Funcionalidades planejadas
 
-Nenhum dos itens desta seção existe ainda.
+Estas ainda não estão implementadas (veja o
+[Estado atual da implementação](#estado-atual-da-implementação) para o que já está).
 
-- Relação treinador-atleta: convites, solicitações e aprovação pela parte que recebe.
-- Sessões de treino individuais e modelos de treino reutilizáveis criados por treinadores.
-- Atribuição de treinos a atletas e uma agenda de treinos para cada atleta.
-- Status do treino registrado pelo atleta: concluído, parcialmente concluído ou não realizado.
-- Feedback do atleta sobre cada sessão, revisado pelo treinador para ajustar o plano.
-- Vários esportes: ciclismo, corrida, natação e esportes personalizados.
+- Modelos de treino reutilizáveis que o treinador salva e reaplica.
+- Status de conclusão mais ricos (parcialmente concluído, não realizado) além de planejado/feito.
+- Vínculo treinador-atleta por convite ou e-mail, além do vínculo por código atual.
+- Verificação de e-mail, redefinição de senha e autenticação multifator.
 - Aplicativo mobile para Android e iOS.
+- Infraestrutura em nuvem e pipeline de deploy.
 
 ## Estado atual da implementação
 
@@ -63,23 +65,36 @@ Nenhum dos itens desta seção existe ainda.
 - PostgreSQL via Docker Compose, schema e migrations do Prisma.
 - API de autenticação: cadastro, login, access tokens, rotação de refresh tokens com detecção
   de reuso, logout, troca de senha e endpoint de perfil autenticado.
+- Onboarding dos dois papéis: o atleta responde experiência de treino e esporte principal; o
+  treinador responde quantos atletas treina e quais esportes; uma mesma conta pode ser as duas
+  coisas. Cada treinador recebe um código único e compartilhável ao concluir.
+- Vínculo treinador-atleta por código: o atleta digita o código de um treinador para se vincular
+  (muitos-para-muitos, qualquer lado desfaz).
+- Calendário de treinos: visão da semana e um painel do "hoje". Os treinos têm uma estrutura
+  ordenada de etapas e loops aninhados, cada etapa com intensidade e um alvo de duração ou
+  distância; a duração total é derivada da estrutura.
+- Conclusão do treino pelo atleta (data, PSE 0-10 e uma mensagem ao treinador), a mensagem do
+  treinador em cada treino e autorização estrita: o atleta e seus treinadores vinculados criam,
+  editam e excluem os treinos daquele atleta, só o atleta conclui, e só o treinador escreve a
+  mensagem. Toda checagem roda no backend e é escopada para que um treinador só alcance os
+  próprios atletas.
 - Middlewares de segurança: Helmet, allowlist de CORS, rate limiting com contadores gravados
   no PostgreSQL (compartilhados por todas as instâncias da API), proteção contra CSRF,
   validação de entrada, tratamento centralizado de erros, validação do ambiente.
-- Aplicação web: página de login, página de cadastro, rotas protegidas, dashboard básico
-  mostrando o nome e os papéis do usuário, troca de senha, logout, renovação automática do
-  access token e tratamento de sessão expirada.
+- Aplicação web: cadastro, login, onboarding, o calendário de treinos e o editor de treino, a
+  área do treinador (lista de atletas e o calendário de cada atleta), configurações (perfil,
+  código do treinador, treinadores vinculados), troca de senha, renovação automática do access
+  token e tratamento de sessão expirada.
 - Build de produção da API (um único arquivo empacotado) e um `Dockerfile` multi-stage. O
   pacote de produção foi executado e testado localmente; **a imagem Docker em si ainda não
   foi construída** (o CI a constrói no primeiro push).
-- 47 testes de integração (Vitest + Supertest) executados contra um banco PostgreSQL real e
-  isolado.
+- 84 testes de integração (Vitest + Supertest) executados contra um banco PostgreSQL real e
+  isolado, incluindo as regras de autorização treinador/atleta.
 
 ### Funcionalidades planejadas
 
 - Tudo o que está listado em [Funcionalidades planejadas](#funcionalidades-planejadas).
-- Verificação de e-mail, redefinição de senha e autenticação multifator.
-- Telas de autenticação no mobile (o contrato da API para elas já existe).
+- Telas de autenticação e de treino no mobile (o contrato da API para elas já existe).
 - Testes end-to-end (o Playwright está configurado com uma primeira spec, mas ainda não faz
   parte do CI).
 
@@ -143,7 +158,7 @@ implementadas.
 ```mermaid
 flowchart LR
     subgraph clients["Clientes"]
-        web["React Web<br/>(implementado: telas de autenticação)"]
+        web["React Web<br/>(auth, onboarding, calendário, treinador)"]
         mobile["React Native Mobile<br/>(apenas a estrutura)"]:::planned
     end
 
@@ -188,49 +203,43 @@ Mais detalhes, o modelo de dados e a justificativa das principais decisões est�
 
 ## Fluxo do produto
 
-Este é o fluxo desejado. Hoje existem apenas o cadastro/login e a identificação dos papéis.
+Implementado hoje, exceto o cliente mobile e os fluxos por e-mail.
 
 ```mermaid
 flowchart TD
     start([Início]) --> auth[Usuário se cadastra ou faz login]
-    auth --> roles{Identificar os papéis do usuário}
-    roles -->|COACH| coachDash[Dashboard do treinador]
-    roles -->|ATHLETE| athleteDash[Dashboard do atleta]
+    auth --> onboard[Onboarding: perfil de atleta e/ou treinador]
+    onboard --> roles{Papéis}
+    roles -->|COACH| coachArea[Lista de atletas]
+    roles -->|ATHLETE| athleteArea[Calendário de treinos]
 
-    subgraph relationship["Relação treinador-atleta"]
-        invite[Treinador convida um atleta]
-        request[Atleta solicita um treinador]
-        approve{A parte que recebe aprova?}
-        active[Relação ativa]
-        declined([Solicitação recusada])
-        invite --> approve
-        request --> approve
-        approve -->|Sim| active
-        approve -->|Não| declined
+    subgraph relationship["Vínculo treinador-atleta (por código)"]
+        share[Treinador compartilha o código]
+        enter[Atleta digita o código]
+        linked[Vínculo ativo - muitos-para-muitos]
+        share --> enter --> linked
     end
 
-    coachDash --> invite
-    athleteDash --> request
-    active --> create[Treinador cria um plano de treino ou treino]
-    create --> assign[Treinador atribui o treino ao atleta]
-    assign --> receive[Atleta recebe o treino]
-    receive --> view[Atleta vê as instruções]
-    view --> execute[Atleta executa o treino]
-    execute --> status[Atleta registra o status: concluído, parcialmente concluído ou não realizado]
-    status --> feedback[Atleta envia o feedback]
-    feedback --> review[Treinador recebe o feedback]
-    review --> analyze[Treinador analisa a execução]
-    analyze --> adjust{O plano precisa de ajuste?}
+    coachArea --> share
+    athleteArea --> enter
+    linked --> create[Treinador ou atleta cria um treino<br/>etapas e loops aninhados, em um dia]
+    create --> view[Atleta abre: vê a estrutura<br/>e a mensagem do treinador]
+    view --> execute[Atleta treina]
+    execute --> complete[Atleta conclui:<br/>data, PSE 0-10, mensagem ao treinador]
+    complete --> review[Treinador vê a conclusão e o feedback]
+    review --> adjust{Ajustar o plano?}
     adjust -->|Sim| create
-    adjust -->|Não, o plano continua| assign
+    adjust -->|Não| view
 ```
 
-Regras da relação:
+Regras de vínculo e autorização (todas aplicadas no backend):
 
-- Treinadores podem convidar atletas, e atletas podem solicitar a relação com um treinador.
-- A parte que recebe precisa aprovar a relação.
-- Uma relação aprovada é o que vai autorizar o acesso a recursos compartilhados; essa
-  verificação sempre será feita no backend.
+- O vínculo treinador-atleta é **muitos-para-muitos** e criado por **código**: o treinador
+  compartilha o código, o atleta digita, e qualquer lado pode desfazer. Uma conta pode ser as
+  duas coisas.
+- O atleta e cada treinador vinculado a ele criam, editam e excluem os treinos daquele atleta.
+  **Só o atleta** conclui um treino; **só o treinador** escreve a mensagem do treinador.
+- Um treinador só alcança os atletas vinculados a ele, nunca os de outro treinador.
 
 ## Fluxo de autenticação
 
@@ -274,8 +283,11 @@ flowchart TD
 │   │   │   ├── errors/       AppError e auxiliares
 │   │   │   ├── middlewares/  Autenticação, CSRF, rate limit, validação, tratamento de erros
 │   │   │   ├── modules/
-│   │   │   │   ├── auth/     Rotas, controller, service, repository, schema, tipos
-│   │   │   │   └── users/    Repository e service de usuários
+│   │   │   │   ├── auth/       Rotas, controller, service, repository, schema, tipos
+│   │   │   │   ├── users/      Repository, perfil e onboarding de usuários
+│   │   │   │   ├── onboarding/ Endpoint de onboarding para os dois papéis
+│   │   │   │   ├── coaching/   Vínculo treinador-atleta (código, vincular, listar, remover)
+│   │   │   │   └── workouts/   Treinos do calendário, estrutura e conclusão
 │   │   │   ├── utils/        Hash de senha, auxiliares de token
 │   │   │   ├── app.ts        Fábrica da aplicação Express
 │   │   │   └── server.ts     Ponto de entrada do processo
@@ -284,13 +296,14 @@ flowchart TD
 │   ├── web/                  Aplicação React
 │   │   ├── e2e/              Specs do Playwright
 │   │   └── src/
-│   │       ├── components/   UI reutilizável (TextField, Button, Alert)
+│   │       ├── components/   UI reutilizável e o calendário/editor/detalhe de treino
 │   │       ├── contexts/     AuthContext (estado da sessão)
 │   │       ├── hooks/        useAuth, useFormSubmit
 │   │       ├── layouts/      Estruturas das páginas públicas e autenticadas
-│   │       ├── pages/        Login, Cadastro, Dashboard, Troca de senha
+│   │       ├── lib/          Auxiliares de formatação compartilhados
+│   │       ├── pages/        Login, Cadastro, Onboarding, Calendário, Atletas, Configurações, Troca de senha
 │   │       ├── routes/       Tabela de rotas e guardas
-│   │       └── services/     Cliente da API e serviço de autenticação
+│   │       └── services/     Cliente da API e serviços de autenticação, treinos e vínculo
 │   └── mobile/               Estrutura do app Expo (sem funcionalidades ainda)
 ├── packages/
 │   └── shared/               Schemas Zod e tipos do contrato da API usados por todos os apps
@@ -440,11 +453,34 @@ Regras dos campos:
   dígito.
 - `roles`: um ou ambos entre `COACH` e `ATHLETE`.
 
-O objeto `user` é `{ id, name, email, roles, createdAt }`. Hashes de senha e dados de sessão
+O objeto `user` é `{ id, name, email, roles, createdAt, onboardingComplete, athleteProfile,
+coachProfile, coachCode }` (`coachCode` só para treinadores). Hashes de senha e dados de sessão
 nunca são retornados.
 
 Clientes nativos enviam `X-Client-Type: mobile` no login para receber o `refreshToken` no corpo
 da resposta, em vez de um cookie.
+
+### Onboarding, vínculo e treinos
+
+Todos exigem `Authorization: Bearer <accessToken>`.
+
+| Endpoint                           | Finalidade                                                           | Sucesso              |
+| ---------------------------------- | -------------------------------------------------------------------- | -------------------- |
+| `POST /onboarding`                 | Salva o perfil de atleta e/ou treinador; aloca o código do treinador | `200` `{ user }`     |
+| `POST /coaching/coaches`           | Vincula a um treinador por `{ code }`                                | `201` `{ coach }`    |
+| `GET /coaching/coaches`            | Lista os treinadores do atleta                                       | `200` `{ coaches }`  |
+| `DELETE /coaching/coaches/:id`     | Desfaz o vínculo com um treinador                                    | `204`                |
+| `GET /coaching/athletes`           | Lista os atletas do treinador                                        | `200` `{ athletes }` |
+| `DELETE /coaching/athletes/:id`    | Remove um atleta                                                     | `204`                |
+| `GET /workouts?from&to&athleteId?` | Lista treinos num intervalo (próprios ou de um atleta vinculado)     | `200` `{ workouts }` |
+| `POST /workouts`                   | Cria um treino (próprio ou `athleteId` de um atleta vinculado)       | `201` `{ workout }`  |
+| `PUT /workouts/:id`                | Substitui um treino (próprio ou de um treinador vinculado)           | `200` `{ workout }`  |
+| `POST /workouts/:id/completion`    | Atleta conclui: `{ completedDate, rpe, athleteNote? }`               | `200` `{ workout }`  |
+| `DELETE /workouts/:id`             | Exclui um treino (próprio ou de um treinador vinculado)              | `204`                |
+
+O acesso é sempre checado no backend: um usuário alcança um treino apenas como o atleta dele ou
+como um dos treinadores daquele atleta; acesso sem relação retorna `403`/`404`. Só o atleta
+conclui; só o treinador define a mensagem do treinador.
 
 ## Segurança
 
@@ -480,18 +516,21 @@ revela se um e-mail já está em uso) estão listadas abertamente no documento d
 
 ## Roadmap
 
-1. **Fundação e autenticação** (esta iteração, concluída).
-2. **Reforço das contas:** verificação de e-mail, redefinição de senha por e-mail, limitação
+1. **Fundação e autenticação** — **concluído**.
+2. **Onboarding e vínculo treinador-atleta** (perfis por papel, códigos de treinador, vínculo
+   por código) — **concluído**.
+3. **Gestão de treinos** (o calendário, treinos estruturados com etapas e loops aninhados,
+   treinos criados pelo treinador para seus atletas) — **concluído**.
+4. **Execução e feedback** (conclusão do treino com PSE e mensagem, revisão pelo treinador) —
+   **concluído**.
+5. **Reforço das contas:** verificação de e-mail, redefinição de senha por e-mail, limitação
    por conta, gestão de sessões ("sair de todos os dispositivos").
-3. **Relação treinador-atleta:** convites, solicitações, aprovação, autorização baseada na
-   relação.
-4. **Gestão de treinos:** esportes, treinos, modelos reutilizáveis, atribuição, agenda do
-   atleta.
-5. **Execução e feedback:** status do treino, feedback do atleta, revisão pelo treinador.
-6. **Aplicativo mobile:** autenticação com armazenamento seguro, agenda e feedback do atleta.
-7. **Infraestrutura:** Terraform, AWS (ECS Fargate, RDS, S3,
-   Secrets Manager, CloudWatch), pipeline de deploy.
-8. **Depois:** notificações push, métricas de desempenho, integrações como Garmin e Strava.
+6. **Mais treino:** modelos de treino reutilizáveis, status de conclusão mais ricos, vínculo
+   por convite.
+7. **Aplicativo mobile:** autenticação com armazenamento seguro, agenda e feedback do atleta.
+8. **Infraestrutura:** Terraform, AWS (ECS Fargate, RDS, S3, Secrets Manager, CloudWatch),
+   pipeline de deploy.
+9. **Depois:** notificações push, métricas de desempenho, integrações como Garmin e Strava.
 
 ## Como contribuir
 

@@ -10,9 +10,10 @@ nobody has a reliable picture of what was actually done. Endurance Project's goa
 loop (plan, assign, execute, report, adjust) in one place, for cycling, running, swimming and
 any other sport.
 
-> **Project stage:** foundation. The monorepo, the development environment and a complete,
-> tested **authentication system** are implemented. The training features are planned and are
-> described below as such.
+> **Project stage:** the authentication system, athlete and coach onboarding, coach-athlete
+> links (by code), and the training calendar with structured workouts (steps and nested loops),
+> completion with RPE and athlete feedback are all implemented and tested. The mobile app, email
+> flows and cloud infrastructure are still planned and are described below as such.
 
 ## Table of contents
 
@@ -43,15 +44,15 @@ any other sport.
 
 ## Planned features
 
-None of the items in this section exist yet.
+These are not implemented yet (see [Current implementation status](#current-implementation-status)
+for what is).
 
-- Coach-athlete relationships: invitations, requests and approval by the receiving party.
-- Individual training sessions and reusable training templates created by coaches.
-- Assignment of workouts to athletes and a training schedule for each athlete.
-- Workout status registered by the athlete: completed, partially completed or missed.
-- Athlete feedback on each session, reviewed by the coach to adjust the plan.
-- Multiple sports: cycling, running, swimming and custom sports.
+- Reusable workout templates a coach can save and re-apply.
+- Richer completion statuses (partially completed, missed) beyond planned/done.
+- Coach-athlete links by invitation or email, in addition to the current code-based linking.
+- Email verification, password reset and multi-factor authentication.
 - Mobile application for Android and iOS.
+- Cloud infrastructure and a deployment pipeline.
 
 ## Current implementation status
 
@@ -61,23 +62,35 @@ None of the items in this section exist yet.
 - PostgreSQL through Docker Compose, Prisma schema and migrations.
 - Authentication API: registration, login, access tokens, refresh token rotation with reuse
   detection, logout, password change and an authenticated profile endpoint.
+- Onboarding for both roles: an athlete answers training experience and main sport; a coach
+  answers how many athletes they coach and which sports; one account can be both. Each coach
+  gets a unique, shareable code on completion.
+- Coach-athlete links by code: an athlete enters a coach's code to link (many-to-many, either
+  side can unlink).
+- Training calendar: a week view of workouts, plus a "today" panel. Workouts carry an ordered
+  structure of steps and nested loops, each step with an intensity and a duration or distance
+  target; the total duration is derived from the structure.
+- Workout completion by the athlete (date, RPE 0-10 and a note to the coach), a coach message
+  on each workout, and strict authorization: an athlete and their linked coaches can create,
+  edit and delete that athlete's workouts, only the athlete completes, and only a coach writes
+  the coach message. Every check runs on the backend and is scoped so a coach reaches only
+  their own athletes.
 - Security middleware: Helmet, CORS allowlist, rate limiting with counters stored in
   PostgreSQL (shared by every API instance), CSRF protection, input validation, centralized
   error handling, environment validation.
-- Web application: login page, registration page, protected routes, basic dashboard showing
-  the user's name and roles, password change, logout, automatic access-token refresh and
-  expired-session handling.
+- Web application: registration, login, onboarding, the training calendar and workout editor,
+  a coach area (athletes list and each athlete's calendar), settings (profile, coach code,
+  linked coaches), password change, automatic access-token refresh and expired-session handling.
 - Production build of the API (single bundled file) and a multi-stage `Dockerfile`. The
   bundle and the production-only package were run and tested locally; **the Docker image
   itself has not been built yet** (it is built by CI on the first push).
-- 47 integration tests (Vitest + Supertest) running against a real, isolated PostgreSQL
-  database.
+- 84 integration tests (Vitest + Supertest) running against a real, isolated PostgreSQL
+  database, including the coach/athlete authorization rules.
 
 ### Planned functionality
 
 - Everything listed under [Planned features](#planned-features).
-- Email verification, password reset and multi-factor authentication.
-- Mobile authentication screens (the API contract for them already exists).
+- Mobile authentication and training screens (the API contract for them already exists).
 - End-to-end tests (Playwright is configured with a first spec, but it is not part of CI yet).
 
 ### Future infrastructure
@@ -139,7 +152,7 @@ Solid boxes and arrows exist today. **Dashed ones are planned** and not implemen
 ```mermaid
 flowchart LR
     subgraph clients["Clients"]
-        web["React Web<br/>(implemented: auth screens)"]
+        web["React Web<br/>(auth, onboarding, calendar, coaching)"]
         mobile["React Native Mobile<br/>(project shell only)"]:::planned
     end
 
@@ -184,49 +197,43 @@ More detail, the data model and the reasoning behind the main decisions are in
 
 ## Product workflow
 
-This is the target workflow. Only registration/login and role identification exist today.
+Implemented today, except the mobile client and email flows.
 
 ```mermaid
 flowchart TD
     start([Start]) --> auth[User registers or logs in]
-    auth --> roles{Identify user roles}
-    roles -->|COACH| coachDash[Coach dashboard]
-    roles -->|ATHLETE| athleteDash[Athlete dashboard]
+    auth --> onboard[Onboarding: athlete and/or coach profile]
+    onboard --> roles{Roles}
+    roles -->|COACH| coachArea[Athletes list]
+    roles -->|ATHLETE| athleteArea[Training calendar]
 
-    subgraph relationship["Coach-athlete relationship"]
-        invite[Coach invites an athlete]
-        request[Athlete requests a coach]
-        approve{Receiving party approves?}
-        active[Relationship active]
-        declined([Request declined])
-        invite --> approve
-        request --> approve
-        approve -->|Yes| active
-        approve -->|No| declined
+    subgraph relationship["Coach-athlete link (by code)"]
+        share[Coach shares their code]
+        enter[Athlete enters the code]
+        linked[Link active - many-to-many]
+        share --> enter --> linked
     end
 
-    coachDash --> invite
-    athleteDash --> request
-    active --> create[Coach creates a training plan or workout]
-    create --> assign[Coach assigns the workout to the athlete]
-    assign --> receive[Athlete receives the workout]
-    receive --> view[Athlete views the instructions]
-    view --> execute[Athlete executes the training]
-    execute --> status[Athlete registers the status: completed, partially completed or missed]
-    status --> feedback[Athlete submits feedback]
-    feedback --> review[Coach receives the feedback]
-    review --> analyze[Coach analyzes the execution]
-    analyze --> adjust{Does the plan need adjustment?}
+    coachArea --> share
+    athleteArea --> enter
+    linked --> create[Coach or athlete creates a workout<br/>steps and nested loops, on a day]
+    create --> view[Athlete opens it: sees the structure<br/>and the coach message]
+    view --> execute[Athlete trains]
+    execute --> complete[Athlete completes it:<br/>date, RPE 0-10, note to the coach]
+    complete --> review[Coach sees the completion and feedback]
+    review --> adjust{Adjust the plan?}
     adjust -->|Yes| create
-    adjust -->|No, continue the plan| assign
+    adjust -->|No| view
 ```
 
-Relationship rules:
+Link and authorization rules (all enforced on the backend):
 
-- Coaches can invite athletes, and athletes can request a relationship with a coach.
-- The receiving party must approve the relationship.
-- An approved relationship is what will authorize access to shared resources; the check will
-  always run on the backend.
+- The coach-athlete link is **many-to-many** and created by **code**: a coach shares their
+  code, an athlete enters it, and either side can remove the link. One account can be both.
+- An athlete and each of their linked coaches can create, edit and delete that athlete's
+  workouts. **Only the athlete** marks a workout complete; **only a coach** writes the coach
+  message.
+- A coach reaches only the athletes linked to them, never another coach's athletes.
 
 ## Authentication flow
 
@@ -270,8 +277,11 @@ flowchart TD
 │   │   │   ├── errors/       AppError and helpers
 │   │   │   ├── middlewares/  Authentication, CSRF, rate limit, validation, error handler
 │   │   │   ├── modules/
-│   │   │   │   ├── auth/     Routes, controller, service, repository, schema, types
-│   │   │   │   └── users/    User repository and service
+│   │   │   │   ├── auth/       Routes, controller, service, repository, schema, types
+│   │   │   │   ├── users/      User repository, profile and onboarding service
+│   │   │   │   ├── onboarding/ Onboarding endpoint for both roles
+│   │   │   │   ├── coaching/   Coach-athlete links (code, link, list, unlink)
+│   │   │   │   └── workouts/   Calendar workouts, structure and completion
 │   │   │   ├── utils/        Password hashing, token helpers
 │   │   │   ├── app.ts        Express application factory
 │   │   │   └── server.ts     Process entry point
@@ -280,13 +290,14 @@ flowchart TD
 │   ├── web/                  React application
 │   │   ├── e2e/              Playwright specs
 │   │   └── src/
-│   │       ├── components/   Reusable UI (TextField, Button, Alert)
+│   │       ├── components/   Reusable UI and workout calendar/editor/detail
 │   │       ├── contexts/     AuthContext (session state)
 │   │       ├── hooks/        useAuth, useFormSubmit
 │   │       ├── layouts/      Public and authenticated page shells
-│   │       ├── pages/        Login, Register, Dashboard, Change password
+│   │       ├── lib/          Shared formatting helpers
+│   │       ├── pages/        Login, Register, Onboarding, Calendar, Athletes, Settings, Change password
 │   │       ├── routes/       Route table and guards
-│   │       └── services/     API client and auth service
+│   │       └── services/     API client, auth, workouts and coaching services
 │   └── mobile/               Expo application shell (no features yet)
 ├── packages/
 │   └── shared/               Zod schemas and API contract types used by all apps
@@ -436,11 +447,34 @@ Field rules:
   and one digit.
 - `roles`: one or both of `COACH` and `ATHLETE`.
 
-The `user` object is `{ id, name, email, roles, createdAt }`. Password hashes and session data
-are never returned.
+The `user` object is `{ id, name, email, roles, createdAt, onboardingComplete, athleteProfile,
+coachProfile, coachCode }` (`coachCode` only for coaches). Password hashes and session data are
+never returned.
 
 Native clients send `X-Client-Type: mobile` on login to receive `refreshToken` in the response
 body instead of a cookie.
+
+### Onboarding, coaching and workouts
+
+All of these require `Authorization: Bearer <accessToken>`.
+
+| Endpoint                           | Purpose                                                       | Success              |
+| ---------------------------------- | ------------------------------------------------------------- | -------------------- |
+| `POST /onboarding`                 | Save the athlete and/or coach profile; allocate a coach code  | `200` `{ user }`     |
+| `POST /coaching/coaches`           | Link to a coach by `{ code }`                                 | `201` `{ coach }`    |
+| `GET /coaching/coaches`            | List the athlete's coaches                                    | `200` `{ coaches }`  |
+| `DELETE /coaching/coaches/:id`     | Unlink a coach                                                | `204`                |
+| `GET /coaching/athletes`           | List the coach's athletes                                     | `200` `{ athletes }` |
+| `DELETE /coaching/athletes/:id`    | Remove an athlete                                             | `204`                |
+| `GET /workouts?from&to&athleteId?` | List workouts in a date range (self, or a linked athlete)     | `200` `{ workouts }` |
+| `POST /workouts`                   | Create a workout (self, or `athleteId` for a linked athlete)  | `201` `{ workout }`  |
+| `PUT /workouts/:id`                | Replace a workout (self or a linked coach)                    | `200` `{ workout }`  |
+| `POST /workouts/:id/completion`    | Athlete marks it done: `{ completedDate, rpe, athleteNote? }` | `200` `{ workout }`  |
+| `DELETE /workouts/:id`             | Delete a workout (self or a linked coach)                     | `204`                |
+
+Access is always checked on the backend: a user reaches a workout only as its athlete or as one
+of that athlete's coaches; unrelated access returns `403`/`404`. Only the athlete completes a
+workout; only a coach sets the coach message.
 
 ## Security
 
@@ -473,17 +507,19 @@ email is taken) are listed openly in the security document.
 
 ## Roadmap
 
-1. **Foundation and authentication** (this iteration, done).
-2. **Account hardening:** email verification, password reset by email, per-account
-   throttling, session management ("log out everywhere").
-3. **Coach-athlete relationships:** invitations, requests, approval, relationship-based
-   authorization.
-4. **Training management:** sports, workouts, reusable templates, assignment, athlete schedule.
-5. **Execution and feedback:** workout status, athlete feedback, coach review.
-6. **Mobile application:** authentication with secure storage, athlete schedule and feedback.
-7. **Infrastructure:** Terraform, AWS (ECS Fargate, RDS, S3,
-   Secrets Manager, CloudWatch), deployment pipeline.
-8. **Later:** push notifications, performance metrics, integrations such as Garmin and Strava.
+1. **Foundation and authentication** — **done**.
+2. **Onboarding and coach-athlete links** (role profiles, coach codes, code-based linking) —
+   **done**.
+3. **Training management** (the calendar, structured workouts with steps and nested loops,
+   coach-authored workouts for their athletes) — **done**.
+4. **Execution and feedback** (workout completion with RPE and a note, coach review) — **done**.
+5. **Account hardening:** email verification, password reset by email, per-account throttling,
+   session management ("log out everywhere").
+6. **More training:** reusable workout templates, richer completion statuses, link by invitation.
+7. **Mobile application:** authentication with secure storage, athlete schedule and feedback.
+8. **Infrastructure:** Terraform, AWS (ECS Fargate, RDS, S3, Secrets Manager, CloudWatch),
+   deployment pipeline.
+9. **Later:** push notifications, performance metrics, integrations such as Garmin and Strava.
 
 ## Contributing
 
