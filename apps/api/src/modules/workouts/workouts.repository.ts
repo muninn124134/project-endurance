@@ -1,5 +1,6 @@
+import type { WorkoutItem } from '@endurance/shared';
 import { prisma } from '../../database/prisma';
-import type { PrimarySport, WorkoutStatus } from '../../generated/prisma/client';
+import { Prisma, type PrimarySport, type WorkoutStatus } from '../../generated/prisma/client';
 
 export interface NewWorkout {
   userId: string;
@@ -8,7 +9,14 @@ export interface NewWorkout {
   title: string;
   durationMinutes: number | null;
   status: WorkoutStatus;
+  structure: WorkoutItem[] | null;
 }
+
+/** Fields a user may change on an existing workout (owner never changes). */
+export type WorkoutUpdate = Omit<NewWorkout, 'userId'>;
+
+const toJson = (structure: WorkoutItem[] | null) =>
+  structure === null ? Prisma.DbNull : (structure as unknown as Prisma.InputJsonValue);
 
 export const workoutsRepository = {
   listForUserInRange: (userId: string, from: Date, to: Date) =>
@@ -17,12 +25,21 @@ export const workoutsRepository = {
       orderBy: [{ date: 'asc' }, { createdAt: 'asc' }],
     }),
 
-  create: (data: NewWorkout) => prisma.workout.create({ data }),
+  create: ({ structure, ...data }: NewWorkout) =>
+    prisma.workout.create({ data: { ...data, structure: toJson(structure) } }),
 
   /**
-   * Scoped delete: the userId is part of the WHERE, so a user can only ever delete their own
-   * row. Returns { count: 0 } when the id is missing or owned by someone else — no separate
-   * lookup, and another user's workout is never touched.
+   * Owner-scoped update: the userId is in the WHERE, so a user can only ever update their own
+   * row. Returns null when the id is missing or owned by someone else.
    */
+  updateOwned: async (id: string, userId: string, { structure, ...data }: WorkoutUpdate) => {
+    const { count } = await prisma.workout.updateMany({
+      where: { id, userId },
+      data: { ...data, structure: toJson(structure) },
+    });
+    return count === 0 ? null : prisma.workout.findUnique({ where: { id } });
+  },
+
+  /** Owner-scoped delete; { count: 0 } means missing or someone else's. */
   deleteOwned: (id: string, userId: string) => prisma.workout.deleteMany({ where: { id, userId } }),
 };

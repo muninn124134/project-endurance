@@ -67,6 +67,8 @@ model Workout {
   title           String        @db.VarChar(80)
   durationMinutes Int?          @map("duration_minutes")
   status          WorkoutStatus @default(PLANNED)
+  /// Ordered steps and loops (nested) as validated JSON; null for a plain workout.
+  structure       Json?
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 

@@ -16,6 +16,14 @@ export const workoutsController = {
     res.status(201).json({ data: { workout } });
   },
 
+  async update(req: Request, res: Response) {
+    if (!req.auth) throw unauthorized();
+    const { id } = req.params;
+    if (typeof id !== 'string') throw notFound('WORKOUT_NOT_FOUND', 'Workout not found');
+    const workout = await workoutsService.update(req.auth.userId, id, req.body);
+    res.json({ data: { workout } });
+  },
+
   async remove(req: Request, res: Response) {
     if (!req.auth) throw unauthorized();
     const { id } = req.params;

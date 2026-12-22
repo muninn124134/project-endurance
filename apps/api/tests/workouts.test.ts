@@ -105,3 +105,111 @@ describe('workouts', () => {
     expect((await listWeek(token).expect(200)).body.data.workouts).toHaveLength(0);
   });
 });
+
+// Warmup 10min + (6x: 1min hard / 2min easy) + cooldown 5min = 10 + 6*3 + 5 = 33 min.
+const intervalStructure = [
+  { kind: 'STEP', label: 'Warmup', intensity: 'EASY', target: { type: 'DURATION', minutes: 10 } },
+  {
+    kind: 'LOOP',
+    label: 'Main set',
+    repeat: 6,
+    items: [
+      { kind: 'STEP', intensity: 'HARD', target: { type: 'DURATION', minutes: 1 } },
+      { kind: 'STEP', intensity: 'EASY', target: { type: 'DURATION', minutes: 2 } },
+    ],
+  },
+  { kind: 'STEP', label: 'Cooldown', intensity: 'EASY', target: { type: 'DURATION', minutes: 5 } },
+];
+
+describe('workout structure (steps and loops)', () => {
+  it('stores a nested structure and derives the total duration', async () => {
+    const token = await tokenFor('ada@example.com');
+    const res = await createWorkout(token, {
+      date: '2026-12-18',
+      sport: 'RUNNING',
+      title: 'Intervals',
+      structure: intervalStructure,
+    }).expect(201);
+
+    expect(res.body.data.workout.durationMinutes).toBe(33);
+    expect(res.body.data.workout.structure).toHaveLength(3);
+    expect(res.body.data.workout.structure[1]).toMatchObject({ kind: 'LOOP', repeat: 6 });
+  });
+
+  it('accepts a distance target', async () => {
+    const token = await tokenFor('ada@example.com');
+    const res = await createWorkout(token, {
+      date: '2026-12-18',
+      sport: 'SWIMMING',
+      title: 'Technique',
+      structure: [
+        { kind: 'STEP', intensity: 'MODERATE', target: { type: 'DISTANCE', meters: 1500 } },
+      ],
+    }).expect(201);
+    expect(res.body.data.workout.structure[0].target).toEqual({ type: 'DISTANCE', meters: 1500 });
+  });
+
+  it('rejects loops nested deeper than the limit', async () => {
+    const token = await tokenFor('ada@example.com');
+    const deepStep = { kind: 'STEP', intensity: 'EASY', target: { type: 'DURATION', minutes: 1 } };
+    const nest = (depth: number): object =>
+      depth === 0 ? deepStep : { kind: 'LOOP', repeat: 2, items: [nest(depth - 1)] };
+    await createWorkout(token, {
+      date: '2026-12-18',
+      sport: 'RUNNING',
+      title: 'Too deep',
+      structure: [nest(6)],
+    }).expect(400);
+  });
+
+  it('rejects a malformed structure', async () => {
+    const token = await tokenFor('ada@example.com');
+    await createWorkout(token, {
+      date: '2026-12-18',
+      sport: 'RUNNING',
+      title: 'Bad',
+      structure: [{ kind: 'STEP', intensity: 'TURBO', target: { type: 'DURATION', minutes: 1 } }],
+    }).expect(400);
+  });
+});
+
+describe('PUT /workouts/:id', () => {
+  const create = (token: string) =>
+    createWorkout(token, { date: '2026-12-18', sport: 'RUNNING', title: 'Draft' });
+
+  it('replaces an owned workout, structure included', async () => {
+    const token = await tokenFor('ada@example.com');
+    const id = (await create(token).expect(201)).body.data.workout.id;
+    const res = await api()
+      .put(`${WORKOUTS}/${id}`)
+      .set(auth(token))
+      .send({
+        date: '2026-12-19',
+        sport: 'CYCLING',
+        title: 'Intervals',
+        structure: intervalStructure,
+      })
+      .expect(200);
+    expect(res.body.data.workout).toMatchObject({
+      date: '2026-12-19',
+      sport: 'CYCLING',
+      title: 'Intervals',
+      durationMinutes: 33,
+    });
+  });
+
+  it('cannot update another user\u2019s workout (404, unchanged)', async () => {
+    const ada = await tokenFor('ada@example.com');
+    const bob = await tokenFor('bob@example.com');
+    const id = (await create(ada).expect(201)).body.data.workout.id;
+
+    await api()
+      .put(`${WORKOUTS}/${id}`)
+      .set(auth(bob))
+      .send({ date: '2026-12-18', sport: 'SWIMMING', title: 'Hacked' })
+      .expect(404);
+
+    const mine = (await listWeek(ada).expect(200)).body.data.workouts[0];
+    expect(mine.title).toBe('Draft');
+  });
+});

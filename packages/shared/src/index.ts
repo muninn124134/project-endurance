@@ -49,6 +49,100 @@ export const workoutStatusSchema = z.enum(WORKOUT_STATUSES);
 export type WorkoutStatus = z.infer<typeof workoutStatusSchema>;
 
 export const WORKOUT_TITLE_MAX_LENGTH = 80;
+export const STEP_LABEL_MAX_LENGTH = 60;
+
+// ---------- Workout structure (steps and loops) ----------
+
+export const WORKOUT_INTENSITIES = ['EASY', 'MODERATE', 'HARD'] as const;
+export const workoutIntensitySchema = z.enum(WORKOUT_INTENSITIES);
+export type WorkoutIntensity = z.infer<typeof workoutIntensitySchema>;
+
+/** A step targets either a duration (minutes) or a distance (metres). */
+export type WorkoutTarget =
+  { type: 'DURATION'; minutes: number } | { type: 'DISTANCE'; meters: number };
+
+export interface WorkoutStep {
+  kind: 'STEP';
+  label?: string;
+  intensity: WorkoutIntensity;
+  target: WorkoutTarget;
+}
+
+/** A loop repeats its ordered items (steps and/or nested loops) `repeat` times. */
+export interface WorkoutLoop {
+  kind: 'LOOP';
+  label?: string;
+  repeat: number;
+  items: WorkoutItem[];
+}
+
+export type WorkoutItem = WorkoutStep | WorkoutLoop;
+
+// Bounds that keep a nested structure cheap to store, validate and render (and guard against
+// a maliciously deep or huge tree).
+export const WORKOUT_MAX_DEPTH = 4;
+export const WORKOUT_MAX_NODES = 200;
+
+const workoutTargetSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('DURATION'), minutes: z.number().int().positive().max(1440) }),
+  z.object({ type: z.literal('DISTANCE'), meters: z.number().int().positive().max(1_000_000) }),
+]);
+
+const workoutStepSchema = z.object({
+  kind: z.literal('STEP'),
+  label: z.string().trim().max(STEP_LABEL_MAX_LENGTH).optional(),
+  intensity: workoutIntensitySchema,
+  target: workoutTargetSchema,
+});
+
+const workoutLoopSchema: z.ZodType<WorkoutLoop> = z.lazy(() =>
+  z.object({
+    kind: z.literal('LOOP'),
+    label: z.string().trim().max(STEP_LABEL_MAX_LENGTH).optional(),
+    repeat: z.number().int().min(2).max(100),
+    items: z.array(workoutItemSchema).min(1).max(50),
+  }),
+);
+
+const workoutItemSchema: z.ZodType<WorkoutItem> = z.union([workoutStepSchema, workoutLoopSchema]);
+
+const countAndDepth = (items: WorkoutItem[], depth = 1): { nodes: number; maxDepth: number } => {
+  let nodes = 0;
+  let maxDepth = depth;
+  for (const item of items) {
+    nodes += 1;
+    if (item.kind === 'LOOP') {
+      const child = countAndDepth(item.items, depth + 1);
+      nodes += child.nodes;
+      maxDepth = Math.max(maxDepth, child.maxDepth);
+    }
+  }
+  return { nodes, maxDepth };
+};
+
+/** Ordered top-level items; bounded in total size and nesting depth. */
+export const workoutStructureSchema = z
+  .array(workoutItemSchema)
+  .min(1)
+  .superRefine((items, ctx) => {
+    const { nodes, maxDepth } = countAndDepth(items);
+    if (nodes > WORKOUT_MAX_NODES) {
+      ctx.addIssue({ code: 'custom', message: `Too many steps (max ${WORKOUT_MAX_NODES})` });
+    }
+    if (maxDepth > WORKOUT_MAX_DEPTH) {
+      ctx.addIssue({ code: 'custom', message: `Loops nested too deep (max ${WORKOUT_MAX_DEPTH})` });
+    }
+  });
+
+/** Total planned minutes from every duration-based step, loops multiplied by their repeat. */
+export function totalWorkoutMinutes(items: WorkoutItem[]): number {
+  let sum = 0;
+  for (const item of items) {
+    if (item.kind === 'STEP') sum += item.target.type === 'DURATION' ? item.target.minutes : 0;
+    else sum += item.repeat * totalWorkoutMinutes(item.items);
+  }
+  return sum;
+}
 
 /** A calendar day, 'YYYY-MM-DD'. No time zone: it names the day the workout is on. */
 export const dateOnlySchema = z
@@ -62,8 +156,13 @@ export const createWorkoutSchema = z.object({
   title: z.string().trim().min(1, 'Add a title').max(WORKOUT_TITLE_MAX_LENGTH),
   durationMinutes: z.number().int().positive().max(1440).optional(),
   status: workoutStatusSchema.optional(),
+  structure: workoutStructureSchema.optional(),
 });
 export type CreateWorkoutInput = z.infer<typeof createWorkoutSchema>;
+
+/** Full replacement of an existing workout (same shape as create). */
+export const updateWorkoutSchema = createWorkoutSchema;
+export type UpdateWorkoutInput = z.infer<typeof updateWorkoutSchema>;
 
 /** Inclusive date range for listing a week. */
 export const workoutRangeSchema = z
@@ -77,6 +176,8 @@ export interface Workout {
   title: string;
   durationMinutes: number | null;
   status: WorkoutStatus;
+  /** Ordered steps and loops; null for a plain workout with no structure. */
+  structure: WorkoutItem[] | null;
 }
 
 // ---------- Auth input schemas (single source of truth for API and clients) ----------
