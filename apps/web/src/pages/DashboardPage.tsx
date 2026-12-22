@@ -1,10 +1,21 @@
-import type { Role } from '@endurance/shared';
+import type { PrimarySport, Role, TrainingExperience } from '@endurance/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Alert } from '../components/Alert';
 import { useAuth } from '../hooks/useAuth';
 import { authService } from '../services/auth.service';
 
 const ROLE_LABELS: Record<Role, string> = { COACH: 'Coach', ATHLETE: 'Athlete' };
+const EXPERIENCE_LABELS: Record<TrainingExperience, string> = {
+  BEGINNER: 'Beginner',
+  INTERMEDIATE: 'Intermediate',
+  ADVANCED: 'Advanced',
+};
+const SPORT_LABELS: Record<PrimarySport, string> = {
+  RUNNING: 'Running',
+  CYCLING: 'Cycling',
+  SWIMMING: 'Swimming',
+  OTHER: 'Other',
+};
 
 export function DashboardPage() {
   const { user: sessionUser } = useAuth();
@@ -56,6 +67,28 @@ export function DashboardPage() {
           </div>
         </dl>
       </div>
+
+      {user.athleteProfile && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-sm font-semibold text-slate-900">Your training</h2>
+          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-slate-500">Experience</dt>
+              <dd className="mt-1 font-medium">
+                {EXPERIENCE_LABELS[user.athleteProfile.experience]}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Main sport</dt>
+              <dd className="mt-1 font-medium">
+                {user.athleteProfile.primarySport === 'OTHER'
+                  ? user.athleteProfile.otherSport
+                  : SPORT_LABELS[user.athleteProfile.primarySport]}
+              </dd>
+            </div>
+          </dl>
+        </div>
+      )}
 
       <p className="rounded-2xl border border-dashed border-slate-300 p-6 text-sm text-slate-600">
         Training plans, workouts and feedback will appear here in upcoming releases.

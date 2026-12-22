@@ -4,8 +4,9 @@ import { AuthLayout } from '../layouts/AuthLayout';
 import { ChangePasswordPage } from '../pages/ChangePasswordPage';
 import { DashboardPage } from '../pages/DashboardPage';
 import { LoginPage } from '../pages/LoginPage';
+import { OnboardingPage } from '../pages/OnboardingPage';
 import { RegisterPage } from '../pages/RegisterPage';
-import { ProtectedRoute, PublicOnlyRoute } from './guards';
+import { ProtectedRoute, PublicOnlyRoute, RequireOnboarding } from './guards';
 
 export function AppRoutes() {
   return (
@@ -17,9 +18,12 @@ export function AppRoutes() {
         </Route>
       </Route>
       <Route element={<ProtectedRoute />}>
-        <Route element={<AppLayout />}>
-          <Route path="/dashboard" element={<DashboardPage />} />
-          <Route path="/account/password" element={<ChangePasswordPage />} />
+        <Route path="/onboarding" element={<OnboardingPage />} />
+        <Route element={<RequireOnboarding />}>
+          <Route element={<AppLayout />}>
+            <Route path="/dashboard" element={<DashboardPage />} />
+            <Route path="/account/password" element={<ChangePasswordPage />} />
+          </Route>
         </Route>
       </Route>
       <Route path="*" element={<Navigate to="/dashboard" replace />} />

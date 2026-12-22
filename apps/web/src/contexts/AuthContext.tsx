@@ -1,4 +1,4 @@
-import type { LoginInput, RegisterInput, UserProfile } from '@endurance/shared';
+import type { LoginInput, OnboardingInput, RegisterInput, UserProfile } from '@endurance/shared';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { createContext, useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import {
@@ -19,6 +19,7 @@ export interface AuthContextValue {
   sessionExpired: boolean;
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
+  completeOnboarding: (input: OnboardingInput) => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -78,6 +79,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       register: async (input) => {
         await authService.register(input);
         await login({ email: input.email, password: input.password });
+      },
+      completeOnboarding: async (input) => {
+        const profile = await authService.completeOnboarding(input);
+        queryClient.setQueryData(SESSION_KEY, profile);
       },
       logout: async () => {
         try {

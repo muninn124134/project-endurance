@@ -20,6 +20,14 @@ export function ProtectedRoute() {
   return <Outlet />;
 }
 
+/** App pages: an athlete who has not answered the onboarding questions is sent there first. */
+export function RequireOnboarding() {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return <FullPageLoader />;
+  if (user && !user.onboardingComplete) return <Navigate to="/onboarding" replace />;
+  return <Outlet />;
+}
+
 /** Login/registration pages: signed-in users are sent on to the app. */
 export function PublicOnlyRoute() {
   const { user, isLoading } = useAuth();

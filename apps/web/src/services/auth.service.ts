@@ -2,6 +2,7 @@ import type {
   AuthSession,
   ChangePasswordInput,
   LoginInput,
+  OnboardingInput,
   RegisterInput,
   UserProfile,
 } from '@endurance/shared';
@@ -34,4 +35,12 @@ export const authService = {
   },
 
   getProfile: async () => (await apiRequest<{ user: UserProfile }>('/auth/me')).user,
+
+  completeOnboarding: async (input: OnboardingInput): Promise<UserProfile> =>
+    (
+      await apiRequest<{ user: UserProfile }>('/athlete/onboarding', {
+        method: 'POST',
+        body: JSON.stringify(input),
+      })
+    ).user,
 };
