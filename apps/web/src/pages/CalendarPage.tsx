@@ -1,24 +1,12 @@
-import type { PrimarySport, Workout } from '@endurance/shared';
+import type { Workout } from '@endurance/shared';
 import { useQuery } from '@tanstack/react-query';
 import { useMemo, useState } from 'react';
 import { Alert } from '../components/Alert';
 import { Button } from '../components/Button';
+import { WorkoutDetail } from '../components/WorkoutDetail';
 import { WorkoutEditor } from '../components/WorkoutEditor';
+import { SPORT_LABELS, SPORT_PILL } from '../lib/workout-format';
 import { workoutsService } from '../services/workouts.service';
-
-const SPORT_LABELS: Record<PrimarySport, string> = {
-  RUNNING: 'Running',
-  CYCLING: 'Cycling',
-  SWIMMING: 'Swimming',
-  OTHER: 'Other',
-};
-
-const SPORT_PILL: Record<PrimarySport, string> = {
-  RUNNING: 'bg-orange-50 text-orange-800',
-  CYCLING: 'bg-blue-50 text-blue-800',
-  SWIMMING: 'bg-teal-50 text-teal-800',
-  OTHER: 'bg-slate-100 text-slate-700',
-};
 
 const DAY_NAMES = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
@@ -44,6 +32,7 @@ type EditorState = { date: string; workout?: Workout };
 export function CalendarPage() {
   const [weekStart, setWeekStart] = useState(() => mondayOf(new Date()));
   const [editor, setEditor] = useState<EditorState | null>(null);
+  const [detail, setDetail] = useState<Workout | null>(null);
 
   const days = useMemo(
     () => Array.from({ length: 7 }, (_, i) => addDays(weekStart, i)),
@@ -127,7 +116,7 @@ export function CalendarPage() {
                   <button
                     key={w.id}
                     type="button"
-                    onClick={() => setEditor({ date: key, workout: w })}
+                    onClick={() => setDetail(w)}
                     className="block w-full rounded-lg border border-slate-200 p-2 text-left hover:border-emerald-400 hover:bg-emerald-50/30"
                   >
                     <div className="flex items-center justify-between gap-1">
@@ -162,6 +151,17 @@ export function CalendarPage() {
           );
         })}
       </div>
+
+      {detail && (
+        <WorkoutDetail
+          workout={detail}
+          onClose={() => setDetail(null)}
+          onEdit={() => {
+            setEditor({ date: detail.date, workout: detail });
+            setDetail(null);
+          }}
+        />
+      )}
 
       {editor && (
         <WorkoutEditor

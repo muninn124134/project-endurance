@@ -248,6 +248,7 @@ export function WorkoutEditor({
   const [duration, setDuration] = useState(
     initial && !initial.structure && initial.durationMinutes ? String(initial.durationMinutes) : '',
   );
+  const [coachMessage, setCoachMessage] = useState(initial?.coachMessage ?? '');
   const [error, setError] = useState<string | null>(null);
 
   const total = totalWorkoutMinutes(structure);
@@ -268,6 +269,7 @@ export function WorkoutEditor({
           : duration
             ? { durationMinutes: Math.max(1, Math.round(Number(duration))) }
             : {}),
+        ...(coachMessage.trim() ? { coachMessage: coachMessage.trim() } : {}),
       };
       return initial ? workoutsService.update(initial.id, input) : workoutsService.create(input);
     },
@@ -371,6 +373,23 @@ export function WorkoutEditor({
               </p>
             </div>
           )}
+
+          <div>
+            <label
+              className="mb-1 block text-sm font-medium text-slate-700"
+              htmlFor="we-coach-message"
+            >
+              Coach message
+            </label>
+            <textarea
+              id="we-coach-message"
+              value={coachMessage}
+              onChange={(e) => setCoachMessage(e.target.value)}
+              rows={2}
+              placeholder="A note for the athlete about this session"
+              className="block w-full rounded-lg border border-slate-300 px-3 py-2 text-sm"
+            />
+          </div>
 
           <label className="flex items-center gap-2 text-sm text-slate-700">
             <input
