@@ -17,7 +17,13 @@ export function createWorkoutsRouter(writeLimit: number): Router {
   });
 
   router.get('/', workoutsController.list);
-  router.post('/', writeLimiter, csrfProtection, validateBody(createWorkoutSchema), workoutsController.create);
+  router.post(
+    '/',
+    writeLimiter,
+    csrfProtection,
+    validateBody(createWorkoutSchema),
+    workoutsController.create,
+  );
   router.delete('/:id', writeLimiter, csrfProtection, workoutsController.remove);
 
   return router;

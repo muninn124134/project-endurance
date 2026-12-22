@@ -43,7 +43,9 @@ describe('workouts', () => {
   it('coaches can create their own workouts too', async () => {
     const coach = await tokenFor('coach@example.com', ['COACH']);
     await createWorkout(coach, sample).expect(201);
-    await listWeek(coach).expect(200).expect((r) => expect(r.body.data.workouts).toHaveLength(1));
+    await listWeek(coach)
+      .expect(200)
+      .expect((r) => expect(r.body.data.workouts).toHaveLength(1));
   });
 
   // --- isolation: the security requirement ---
@@ -88,7 +90,11 @@ describe('workouts', () => {
 
   it('rejects an invalid date range', async () => {
     const token = await tokenFor('ada@example.com');
-    await api().get(WORKOUTS).query({ from: '2026-12-22', to: '2026-12-16' }).set(auth(token)).expect(400);
+    await api()
+      .get(WORKOUTS)
+      .query({ from: '2026-12-22', to: '2026-12-16' })
+      .set(auth(token))
+      .expect(400);
     await createWorkout(token, { ...sample, date: 'not-a-date' }).expect(400);
   });
 
