@@ -1,4 +1,4 @@
-import type { PrimarySport, Role, TrainingExperience } from '@endurance/shared';
+import type { CoachAthleteCount, PrimarySport, Role, TrainingExperience } from '@endurance/shared';
 import { useQuery } from '@tanstack/react-query';
 import { Link } from 'react-router';
 import { Alert } from '../components/Alert';
@@ -16,6 +16,11 @@ const SPORT_LABELS: Record<PrimarySport, string> = {
   CYCLING: 'Cycling',
   SWIMMING: 'Swimming',
   OTHER: 'Other',
+};
+const ATHLETE_COUNT_LABELS: Record<CoachAthleteCount, string> = {
+  NONE: 'None yet',
+  FEW: 'A few',
+  MANY: 'Many',
 };
 
 export function SettingsPage() {
@@ -86,6 +91,37 @@ export function SettingsPage() {
               </dd>
             </div>
           </dl>
+        </div>
+      )}
+
+      {user.coachProfile && (
+        <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
+          <h2 className="text-sm font-semibold text-slate-900">Coaching</h2>
+          <dl className="mt-4 grid gap-4 text-sm sm:grid-cols-2">
+            <div>
+              <dt className="text-slate-500">Athletes</dt>
+              <dd className="mt-1 font-medium">
+                {ATHLETE_COUNT_LABELS[user.coachProfile.athleteCount]}
+              </dd>
+            </div>
+            <div>
+              <dt className="text-slate-500">Sports you coach</dt>
+              <dd className="mt-1 font-medium">
+                {user.coachProfile.sportsCoached.map((s) => SPORT_LABELS[s]).join(', ')}
+              </dd>
+            </div>
+          </dl>
+          {user.coachCode && (
+            <div className="mt-4 border-t border-slate-100 pt-4">
+              <dt className="text-sm text-slate-500">Your coach code</dt>
+              <dd className="mt-1 font-mono text-lg font-semibold tracking-wider">
+                {user.coachCode}
+              </dd>
+              <p className="mt-1 text-xs text-slate-500">
+                Share this with athletes so they can link to you.
+              </p>
+            </div>
+          )}
         </div>
       )}
 

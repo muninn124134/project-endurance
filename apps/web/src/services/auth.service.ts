@@ -38,7 +38,7 @@ export const authService = {
 
   completeOnboarding: async (input: OnboardingInput): Promise<UserProfile> =>
     (
-      await apiRequest<{ user: UserProfile }>('/athlete/onboarding', {
+      await apiRequest<{ user: UserProfile }>('/onboarding', {
         method: 'POST',
         body: JSON.stringify(input),
       })
