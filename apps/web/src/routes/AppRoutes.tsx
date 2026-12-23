@@ -6,6 +6,7 @@ import { AthletesPage } from '../pages/AthletesPage';
 import { CalendarPage } from '../pages/CalendarPage';
 import { ChangePasswordPage } from '../pages/ChangePasswordPage';
 import { LoginPage } from '../pages/LoginPage';
+import { MetricsPage } from '../pages/MetricsPage';
 import { OnboardingPage } from '../pages/OnboardingPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { SettingsPage } from '../pages/SettingsPage';
@@ -27,6 +28,7 @@ export function AppRoutes() {
             <Route path="/" element={<CalendarPage />} />
             <Route path="/athletes" element={<AthletesPage />} />
             <Route path="/athletes/:athleteId" element={<AthleteCalendarPage />} />
+            <Route path="/metrics" element={<MetricsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/account/password" element={<ChangePasswordPage />} />
           </Route>

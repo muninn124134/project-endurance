@@ -1,8 +1,13 @@
 import { useState } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
+import { AddAthleteModal } from '../components/AddAthleteModal';
+import { AddCoachModal } from '../components/AddCoachModal';
 import { Button } from '../components/Button';
 import { Logo } from '../components/Logo';
 import { useAuth } from '../hooks/useAuth';
+
+const addButtonClass =
+  'inline-flex items-center gap-1 rounded-lg bg-emerald-600 px-3 py-1.5 text-sm font-medium text-white hover:bg-emerald-700';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   `rounded-lg px-3 py-1.5 text-sm font-medium transition ${
@@ -12,6 +17,9 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 export function AppLayout() {
   const { user, logout } = useAuth();
   const [signingOut, setSigningOut] = useState(false);
+  const [modal, setModal] = useState<'coach' | 'athlete' | null>(null);
+  const isAthlete = user?.roles.includes('ATHLETE') ?? false;
+  const isCoach = user?.roles.includes('COACH') ?? false;
 
   const handleLogout = async () => {
     setSigningOut(true);
@@ -31,17 +39,30 @@ export function AppLayout() {
               <NavLink to="/" end className={navLinkClass}>
                 Calendar
               </NavLink>
-              {user?.roles.includes('COACH') && (
+              {isCoach && (
                 <NavLink to="/athletes" className={navLinkClass}>
                   Athletes
                 </NavLink>
               )}
+              <NavLink to="/metrics" className={navLinkClass}>
+                Metrics
+              </NavLink>
               <NavLink to="/settings" className={navLinkClass}>
                 Settings
               </NavLink>
             </nav>
           </div>
           <div className="flex items-center gap-3">
+            {isCoach && (
+              <button type="button" className={addButtonClass} onClick={() => setModal('athlete')}>
+                <span aria-hidden="true">+</span> Add athlete
+              </button>
+            )}
+            {isAthlete && (
+              <button type="button" className={addButtonClass} onClick={() => setModal('coach')}>
+                <span aria-hidden="true">+</span> Add coach
+              </button>
+            )}
             <span className="hidden text-sm text-slate-600 sm:inline">{user?.email}</span>
             <Button variant="secondary" loading={signingOut} onClick={handleLogout}>
               Sign out
@@ -52,6 +73,9 @@ export function AppLayout() {
       <main className="mx-auto max-w-5xl px-4 py-8">
         <Outlet />
       </main>
+
+      {modal === 'coach' && <AddCoachModal onClose={() => setModal(null)} />}
+      {modal === 'athlete' && <AddAthleteModal onClose={() => setModal(null)} />}
     </div>
   );
 }
