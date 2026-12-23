@@ -29,6 +29,7 @@ enum PrimarySport {
   RUNNING
   CYCLING
   SWIMMING
+  GYM
   OTHER
 }
 

@@ -19,7 +19,7 @@ export const TRAINING_EXPERIENCES = ['BEGINNER', 'INTERMEDIATE', 'ADVANCED'] as 
 export const trainingExperienceSchema = z.enum(TRAINING_EXPERIENCES);
 export type TrainingExperience = z.infer<typeof trainingExperienceSchema>;
 
-export const PRIMARY_SPORTS = ['RUNNING', 'CYCLING', 'SWIMMING', 'OTHER'] as const;
+export const PRIMARY_SPORTS = ['RUNNING', 'CYCLING', 'SWIMMING', 'GYM', 'OTHER'] as const;
 export const primarySportSchema = z.enum(PRIMARY_SPORTS);
 export type PrimarySport = z.infer<typeof primarySportSchema>;
 

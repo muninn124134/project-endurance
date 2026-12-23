@@ -4,6 +4,7 @@ export const SPORT_LABELS: Record<PrimarySport, string> = {
   RUNNING: 'Running',
   CYCLING: 'Cycling',
   SWIMMING: 'Swimming',
+  GYM: 'Gym',
   OTHER: 'Other',
 };
 
@@ -11,6 +12,7 @@ export const SPORT_PILL: Record<PrimarySport, string> = {
   RUNNING: 'bg-orange-50 text-orange-800',
   CYCLING: 'bg-blue-50 text-blue-800',
   SWIMMING: 'bg-teal-50 text-teal-800',
+  GYM: 'bg-purple-50 text-purple-800',
   OTHER: 'bg-slate-100 text-slate-700',
 };
 

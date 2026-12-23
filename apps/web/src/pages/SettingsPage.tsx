@@ -16,6 +16,7 @@ const SPORT_LABELS: Record<PrimarySport, string> = {
   RUNNING: 'Running',
   CYCLING: 'Cycling',
   SWIMMING: 'Swimming',
+  GYM: 'Gym',
   OTHER: 'Other',
 };
 const ATHLETE_COUNT_LABELS: Record<CoachAthleteCount, string> = {

@@ -23,6 +23,7 @@ const SPORT_OPTIONS: { value: PrimarySport; label: string }[] = [
   { value: 'RUNNING', label: 'Running' },
   { value: 'CYCLING', label: 'Cycling' },
   { value: 'SWIMMING', label: 'Swimming' },
+  { value: 'GYM', label: 'Gym' },
   { value: 'OTHER', label: 'Other sport' },
 ];
 
