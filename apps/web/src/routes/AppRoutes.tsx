@@ -10,6 +10,7 @@ import { MetricsPage } from '../pages/MetricsPage';
 import { OnboardingPage } from '../pages/OnboardingPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { SettingsPage } from '../pages/SettingsPage';
+import { WorkoutTemplatesPage } from '../pages/WorkoutTemplatesPage';
 import { ProtectedRoute, PublicOnlyRoute, RequireOnboarding } from './guards';
 
 export function AppRoutes() {
@@ -28,6 +29,7 @@ export function AppRoutes() {
             <Route path="/" element={<CalendarPage />} />
             <Route path="/athletes" element={<AthletesPage />} />
             <Route path="/athletes/:athleteId" element={<AthleteCalendarPage />} />
+            <Route path="/templates" element={<WorkoutTemplatesPage />} />
             <Route path="/metrics" element={<MetricsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
             <Route path="/account/password" element={<ChangePasswordPage />} />
