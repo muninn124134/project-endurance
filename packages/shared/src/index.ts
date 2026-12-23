@@ -204,6 +204,25 @@ export const completeWorkoutSchema = z.object({
 });
 export type CompleteWorkoutInput = z.infer<typeof completeWorkoutSchema>;
 
+/** A coach's reusable workout template: no date, no athlete, no completion. */
+export const workoutTemplateSchema = z.object({
+  title: z.string().trim().min(1, 'Add a title').max(WORKOUT_TITLE_MAX_LENGTH),
+  sport: workoutSportSchema,
+  durationMinutes: z.number().int().positive().max(1440).optional(),
+  structure: workoutStructureSchema.optional(),
+  coachMessage: z.string().trim().max(COACH_MESSAGE_MAX_LENGTH).optional(),
+});
+export type WorkoutTemplateInput = z.infer<typeof workoutTemplateSchema>;
+
+export interface WorkoutTemplate {
+  id: string;
+  title: string;
+  sport: PrimarySport;
+  durationMinutes: number | null;
+  structure: WorkoutItem[] | null;
+  coachMessage: string | null;
+}
+
 /** Inclusive date range for listing a week, optionally for a specific athlete (coach view). */
 export const workoutRangeSchema = z
   .object({

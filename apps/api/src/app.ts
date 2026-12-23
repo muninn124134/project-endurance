@@ -8,6 +8,7 @@ import { errorHandler, notFoundHandler } from './middlewares/error-handler';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { createCoachingRouter } from './modules/coaching/coaching.routes';
 import { createOnboardingRouter } from './modules/onboarding/onboarding.routes';
+import { createTemplatesRouter } from './modules/templates/templates.routes';
 import { createWorkoutsRouter } from './modules/workouts/workouts.routes';
 
 interface AppOptions {
@@ -41,6 +42,7 @@ export function createApp({ authRateLimit = env.RATE_LIMIT_AUTH_MAX }: AppOption
   app.use('/api/v1/onboarding', createOnboardingRouter(authRateLimit));
   app.use('/api/v1/coaching', createCoachingRouter(authRateLimit * 5));
   app.use('/api/v1/workouts', createWorkoutsRouter(authRateLimit * 20));
+  app.use('/api/v1/templates', createTemplatesRouter(authRateLimit * 20));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

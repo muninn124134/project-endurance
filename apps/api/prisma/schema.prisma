@@ -66,8 +66,28 @@ model User {
   createdWorkouts Workout[]        @relation("WorkoutCreator")
   athletesCoached CoachAthlete[]   @relation("CoachLink")
   coachLinks      CoachAthlete[]   @relation("AthleteLink")
+  workoutTemplates WorkoutTemplate[]
 
   @@map("users")
+}
+
+/// A coach's reusable workout (no date, athlete or completion). Applying one copies it
+/// into a normal Workout; the two are independent afterwards.
+model WorkoutTemplate {
+  id              String       @id @default(uuid()) @db.Uuid
+  coachId         String       @map("coach_id") @db.Uuid
+  title           String       @db.VarChar(80)
+  sport           PrimarySport
+  durationMinutes Int?         @map("duration_minutes")
+  structure       Json?
+  coachMessage    String?      @map("coach_message") @db.VarChar(1000)
+  createdAt       DateTime     @default(now()) @map("created_at") @db.Timestamptz(3)
+  updatedAt       DateTime     @updatedAt @map("updated_at") @db.Timestamptz(3)
+
+  coach User @relation(fields: [coachId], references: [id], onDelete: Cascade)
+
+  @@index([coachId])
+  @@map("workout_templates")
 }
 
 /// A planned or completed training session on a specific day.
