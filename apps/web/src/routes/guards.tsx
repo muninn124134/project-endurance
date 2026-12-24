@@ -36,6 +36,14 @@ export function RequireCoach() {
   return <Outlet />;
 }
 
+/** Athlete-only pages: a coach-only account is sent back to the home calendar. */
+export function RequireAthlete() {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return <FullPageLoader />;
+  if (!user?.roles.includes('ATHLETE')) return <Navigate to="/" replace />;
+  return <Outlet />;
+}
+
 /** Login/registration pages: signed-in users are sent on to the app. */
 export function PublicOnlyRoute() {
   const { user, isLoading } = useAuth();

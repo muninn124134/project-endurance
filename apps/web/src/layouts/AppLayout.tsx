@@ -49,6 +49,11 @@ export function AppLayout() {
                   Workout Templates
                 </NavLink>
               )}
+              {isAthlete && (
+                <NavLink to="/plan" className={navLinkClass}>
+                  AI Plan
+                </NavLink>
+              )}
               <NavLink to="/metrics" className={navLinkClass}>
                 Metrics
               </NavLink>

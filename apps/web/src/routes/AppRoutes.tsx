@@ -8,10 +8,17 @@ import { ChangePasswordPage } from '../pages/ChangePasswordPage';
 import { LoginPage } from '../pages/LoginPage';
 import { MetricsPage } from '../pages/MetricsPage';
 import { OnboardingPage } from '../pages/OnboardingPage';
+import { PlanPage } from '../pages/PlanPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { SettingsPage } from '../pages/SettingsPage';
 import { WorkoutTemplatesPage } from '../pages/WorkoutTemplatesPage';
-import { ProtectedRoute, PublicOnlyRoute, RequireCoach, RequireOnboarding } from './guards';
+import {
+  ProtectedRoute,
+  PublicOnlyRoute,
+  RequireAthlete,
+  RequireCoach,
+  RequireOnboarding,
+} from './guards';
 
 export function AppRoutes() {
   return (
@@ -31,6 +38,9 @@ export function AppRoutes() {
               <Route path="/athletes" element={<AthletesPage />} />
               <Route path="/athletes/:athleteId" element={<AthleteCalendarPage />} />
               <Route path="/templates" element={<WorkoutTemplatesPage />} />
+            </Route>
+            <Route element={<RequireAthlete />}>
+              <Route path="/plan" element={<PlanPage />} />
             </Route>
             <Route path="/metrics" element={<MetricsPage />} />
             <Route path="/settings" element={<SettingsPage />} />
