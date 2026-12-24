@@ -20,6 +20,8 @@ export default defineConfig({
       CORS_ALLOWED_ORIGINS: 'http://localhost:5173',
       COOKIE_SECURE: 'false',
       RATE_LIMIT_AUTH_MAX: '1000',
+      // Never reach a real AI provider from tests, even when the dev .env holds a key.
+      GEMINI_API_KEY: '',
     },
   },
 });

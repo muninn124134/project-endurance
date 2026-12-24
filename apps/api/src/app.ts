@@ -8,15 +8,22 @@ import { errorHandler, notFoundHandler } from './middlewares/error-handler';
 import { createAuthRouter } from './modules/auth/auth.routes';
 import { createCoachingRouter } from './modules/coaching/coaching.routes';
 import { createOnboardingRouter } from './modules/onboarding/onboarding.routes';
+import { createPlanAiProvider, type PlanAiProvider } from './modules/plans/ai/provider';
+import { createPlansRouter } from './modules/plans/plans.routes';
 import { createTemplatesRouter } from './modules/templates/templates.routes';
 import { createWorkoutsRouter } from './modules/workouts/workouts.routes';
 
 interface AppOptions {
   /** Overridable so tests can exercise the limiter without waiting on real windows. */
   authRateLimit?: number;
+  /** Overridable so tests never call a real AI provider. null = not configured. */
+  planAi?: PlanAiProvider | null;
 }
 
-export function createApp({ authRateLimit = env.RATE_LIMIT_AUTH_MAX }: AppOptions = {}): Express {
+export function createApp({
+  authRateLimit = env.RATE_LIMIT_AUTH_MAX,
+  planAi = createPlanAiProvider(),
+}: AppOptions = {}): Express {
   const app = express();
 
   // Needed for correct client IPs (rate limiting) behind a load balancer.
@@ -43,6 +50,7 @@ export function createApp({ authRateLimit = env.RATE_LIMIT_AUTH_MAX }: AppOption
   app.use('/api/v1/coaching', createCoachingRouter(authRateLimit * 5));
   app.use('/api/v1/workouts', createWorkoutsRouter(authRateLimit * 20));
   app.use('/api/v1/templates', createTemplatesRouter(authRateLimit * 20));
+  app.use('/api/v1/plans', createPlansRouter(authRateLimit * 5, planAi));
 
   app.use(notFoundHandler);
   app.use(errorHandler);

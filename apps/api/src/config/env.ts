@@ -32,6 +32,13 @@ const envSchema = z
     COOKIE_SECURE: z.enum(['true', 'false']).optional(),
     TRUST_PROXY: z.coerce.number().int().min(0).default(0),
     RATE_LIMIT_AUTH_MAX: z.coerce.number().int().min(1).default(10),
+    // AI training plans. Without a key the app still starts; the plan endpoints answer 503.
+    AI_PROVIDER: z.enum(['gemini']).default('gemini'),
+    GEMINI_API_KEY: z
+      .string()
+      .optional()
+      .transform((value) => value?.trim() || undefined),
+    GEMINI_MODEL: z.string().min(1).default('gemini-3.5-flash-lite'),
   })
   .transform((raw) => ({
     ...raw,

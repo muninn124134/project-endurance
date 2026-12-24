@@ -58,17 +58,85 @@ model User {
   createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  roles           UserRole[]
-  refreshSessions RefreshSession[]
-  athleteProfile  AthleteProfile?
-  coachProfile    CoachProfile?
-  workouts        Workout[]        @relation("WorkoutOwner")
-  createdWorkouts Workout[]        @relation("WorkoutCreator")
-  athletesCoached CoachAthlete[]   @relation("CoachLink")
-  coachLinks      CoachAthlete[]   @relation("AthleteLink")
+  roles            UserRole[]
+  refreshSessions  RefreshSession[]
+  athleteProfile   AthleteProfile?
+  coachProfile     CoachProfile?
+  workouts         Workout[]         @relation("WorkoutOwner")
+  createdWorkouts  Workout[]         @relation("WorkoutCreator")
+  athletesCoached  CoachAthlete[]    @relation("CoachLink")
+  coachLinks       CoachAthlete[]    @relation("AthleteLink")
   workoutTemplates WorkoutTemplate[]
+  trainingCycles   TrainingCycle[]
+  planDrafts       PlanDraft[]
 
   @@map("users")
+}
+
+enum PlanDraftStatus {
+  GENERATING
+  READY
+  SAVED
+  DISCARDED
+}
+
+/// An AI training plan towards one race. Holds the form answers; ends on the race date.
+model TrainingCycle {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  startDate DateTime @map("start_date") @db.Date
+  raceDate  DateTime @map("race_date") @db.Date
+  /// The validated plan form (race, goal, hours, days, long day, gym sessions).
+  answers   Json
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user     User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  blocks   TrainingBlock[]
+  workouts Workout[]
+  drafts   PlanDraft[]
+
+  @@index([userId, raceDate])
+  @@map("training_cycles")
+}
+
+/// One generation (at most 12 weeks) of a cycle.
+model TrainingBlock {
+  id        String   @id @default(uuid()) @db.Uuid
+  cycleId   String   @map("cycle_id") @db.Uuid
+  index     Int
+  startDate DateTime @map("start_date") @db.Date
+  endDate   DateTime @map("end_date") @db.Date
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  cycle    TrainingCycle @relation(fields: [cycleId], references: [id], onDelete: Cascade)
+  workouts Workout[]
+
+  @@unique([cycleId, index])
+  @@map("training_blocks")
+}
+
+/// One row per generation attempt that reached the AI. It keeps the generated plan on the
+/// server between "generate" and "add to calendar", and it is what the 24-hour limit counts
+/// (so it must outlive the cycle: deleting a plan does not restore the limit).
+model PlanDraft {
+  id          String          @id @default(uuid()) @db.Uuid
+  userId      String          @map("user_id") @db.Uuid
+  status      PlanDraftStatus @default(GENERATING)
+  /// Set for a continuation block, and for a new plan once it is saved.
+  cycleId     String?         @map("cycle_id") @db.Uuid
+  blockIndex  Int             @map("block_index")
+  totalBlocks Int             @map("total_blocks")
+  startDate   DateTime        @map("start_date") @db.Date
+  endDate     DateTime        @map("end_date") @db.Date
+  answers     Json
+  workouts    Json?
+  createdAt   DateTime        @default(now()) @map("created_at") @db.Timestamptz(3)
+
+  user  User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+  cycle TrainingCycle? @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+
+  @@index([userId, createdAt])
+  @@map("plan_drafts")
 }
 
 /// A coach's reusable workout (no date, athlete or completion). Applying one copies it
@@ -110,11 +178,16 @@ model Workout {
   athleteNote     String?       @map("athlete_note") @db.VarChar(1000)
   /// Who created the workout (the athlete, or a coach). Null if that user was deleted.
   createdById     String?       @map("created_by_id") @db.Uuid
+  /// Set for workouts added by an AI plan. Completed workouts outlive a deleted plan (SetNull).
+  cycleId         String?       @map("cycle_id") @db.Uuid
+  blockId         String?       @map("block_id") @db.Uuid
   createdAt       DateTime      @default(now()) @map("created_at") @db.Timestamptz(3)
   updatedAt       DateTime      @updatedAt @map("updated_at") @db.Timestamptz(3)
 
-  user      User  @relation("WorkoutOwner", fields: [userId], references: [id], onDelete: Cascade)
-  createdBy User? @relation("WorkoutCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  user      User           @relation("WorkoutOwner", fields: [userId], references: [id], onDelete: Cascade)
+  createdBy User?          @relation("WorkoutCreator", fields: [createdById], references: [id], onDelete: SetNull)
+  cycle     TrainingCycle? @relation(fields: [cycleId], references: [id], onDelete: SetNull)
+  block     TrainingBlock? @relation(fields: [blockId], references: [id], onDelete: SetNull)
 
   @@index([userId, date])
   @@map("workouts")

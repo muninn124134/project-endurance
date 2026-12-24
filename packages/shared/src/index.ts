@@ -385,3 +385,114 @@ export interface ApiErrorBody {
     details?: { path: string; message: string }[];
   };
 }
+
+// ---------- AI training plans ----------
+
+export const WEEKDAYS = ['MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN'] as const;
+export const weekdaySchema = z.enum(WEEKDAYS);
+export type Weekday = z.infer<typeof weekdaySchema>;
+
+export const RUN_DISTANCES = ['5K', '10K', 'HALF_MARATHON', 'MARATHON'] as const;
+export const TRIATHLON_DISTANCES = ['SPRINT', 'OLYMPIC', 'HALF', 'FULL'] as const;
+
+/** One generation writes at most this many weeks; longer plans continue block by block. */
+export const PLAN_BLOCK_WEEKS = 12;
+export const PLAN_MAX_WEEKS = 104;
+
+const cyclingDistanceKm = z.number().int().min(1).max(1000);
+
+export const planRaceSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('RUNNING'), distance: z.enum(RUN_DISTANCES) }),
+  z.object({ type: z.literal('ROAD_CYCLING'), distanceKm: cyclingDistanceKm }),
+  z.object({ type: z.literal('MTB'), distanceKm: cyclingDistanceKm }),
+  z.object({ type: z.literal('TRIATHLON'), distance: z.enum(TRIATHLON_DISTANCES) }),
+]);
+export type PlanRace = z.infer<typeof planRaceSchema>;
+
+export const planGoalSchema = z.discriminatedUnion('type', [
+  z.object({ type: z.literal('FINISH') }),
+  z.object({
+    type: z.literal('TARGET_TIME'),
+    // H:MM or HH:MM. A strict pattern: this value is placed in the AI prompt.
+    targetTime: z.string().regex(/^\d{1,2}:[0-5]\d$/, 'Use H:MM, for example 1:45'),
+  }),
+]);
+export type PlanGoal = z.infer<typeof planGoalSchema>;
+
+const planHoursSchema = z.number().int().min(1).max(40);
+const planDaysSchema = z
+  .array(weekdaySchema)
+  .max(7)
+  .refine((days) => new Set(days).size === days.length, 'Days must be unique');
+
+/** The closed form an athlete fills in. There is deliberately no free-text field. */
+export const planRequestSchema = z
+  .object({
+    race: planRaceSchema,
+    goal: planGoalSchema,
+    raceDate: dateOnlySchema,
+    /** Total weekly training time, gym sessions included. */
+    hoursPerWeek: planHoursSchema,
+    /** Empty means the AI chooses the days. */
+    trainingDays: planDaysSchema.default([]),
+    longDay: weekdaySchema,
+    gymSessionsPerWeek: z.number().int().min(0).max(3).default(0),
+  })
+  .refine((plan) => plan.trainingDays.length === 0 || plan.trainingDays.includes(plan.longDay), {
+    path: ['longDay'],
+    message: 'The long workout day must be one of the training days',
+  })
+  .refine((plan) => plan.gymSessionsPerWeek < plan.hoursPerWeek, {
+    path: ['gymSessionsPerWeek'],
+    message: 'Gym sessions (1 h each) must leave time for the other workouts',
+  });
+export type PlanRequest = z.infer<typeof planRequestSchema>;
+export type PlanRequestInput = z.input<typeof planRequestSchema>;
+
+/** On a continuation block only these two answers may change. */
+export const nextBlockSchema = z.object({
+  hoursPerWeek: planHoursSchema,
+  trainingDays: planDaysSchema.default([]),
+});
+export type NextBlockRequest = z.infer<typeof nextBlockSchema>;
+
+export interface PlanDraftSummary {
+  id: string;
+  kind: 'NEW' | 'NEXT_BLOCK';
+  blockIndex: number;
+  totalBlocks: number;
+  startDate: string;
+  endDate: string;
+  weeks: number;
+  workouts: number;
+  averageHoursPerWeek: number;
+  /** A draft that is neither saved nor discarded stops being available at this time. */
+  expiresAt: string;
+}
+
+export interface PlanBlockSummary {
+  id: string;
+  index: number;
+  startDate: string;
+  endDate: string;
+  workouts: number;
+  completed: number;
+}
+
+export interface PlanCycleSummary extends PlanRequest {
+  id: string;
+  startDate: string;
+  blocks: PlanBlockSummary[];
+  totalBlocks: number;
+  /** null once the blocks reach the race date. */
+  nextBlock: { startDate: string; availableFrom: string; available: boolean } | null;
+}
+
+export interface PlanState {
+  /** False when the server has no AI provider key: generation is unavailable. */
+  configured: boolean;
+  cycle: PlanCycleSummary | null;
+  draft: PlanDraftSummary | null;
+  /** Set while the one-generation-per-24-hours limit is in effect. */
+  nextGenerationAt: string | null;
+}
