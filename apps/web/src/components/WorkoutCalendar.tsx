@@ -118,7 +118,11 @@ export function WorkoutCalendar({ athleteId }: { athleteId?: string }) {
                     key={w.id}
                     type="button"
                     onClick={() => setDetail(w)}
-                    className="block w-full rounded-lg border border-slate-200 p-2 text-left hover:border-emerald-400 hover:bg-emerald-50/30"
+                    className={`block w-full rounded-lg border p-2 text-left ${
+                      key < today && w.status !== 'DONE'
+                        ? 'border-red-300 bg-red-50 hover:bg-red-100'
+                        : 'border-slate-200 hover:border-emerald-400 hover:bg-emerald-50/30'
+                    }`}
                   >
                     <div className="flex items-center justify-between gap-1">
                       <span
