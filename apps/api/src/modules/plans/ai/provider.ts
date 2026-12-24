@@ -10,13 +10,23 @@ export interface AiJsonRequest {
 
 /**
  * The only thing the plan generator needs from an AI vendor: text in, parsed JSON out.
+ * One call must cost one provider request: implementations do not retry.
  * Add a vendor by implementing this and registering it in `createPlanAiProvider`.
  */
 export interface PlanAiProvider {
   generateJson(request: AiJsonRequest): Promise<unknown>;
 }
 
-export type AiFailure = 'RATE_LIMITED' | 'OVERLOADED' | 'INVALID_OUTPUT' | 'FAILED';
+export type AiFailure =
+  /** Too many requests right now (per-minute limit): a later attempt can work. */
+  | 'RATE_LIMITED'
+  /** The provider's daily quota, shared by the whole app, is used up. */
+  | 'QUOTA_EXHAUSTED'
+  | 'OVERLOADED'
+  /** The answer hit the output limit: the same request can be asked in smaller parts. */
+  | 'TRUNCATED'
+  | 'INVALID_OUTPUT'
+  | 'FAILED';
 
 export class AiProviderError extends Error {
   constructor(

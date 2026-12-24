@@ -111,7 +111,7 @@ function DayPicker({ value, onChange }: { value: Weekday[]; onChange: (days: Wee
   );
 }
 
-/** While the AI writes: several calls in a row, so this can take a minute or two. */
+/** While the AI writes a whole block in one request. */
 const generatingHint = (
   <p className="text-sm text-slate-500">
     Writing your plan… this can take a minute or two. Keep this page open.

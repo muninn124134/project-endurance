@@ -50,8 +50,6 @@ export interface DraftWorkout {
 
 export class PlanOutputError extends Error {}
 
-/** Weeks are written a few at a time so every answer fits comfortably in one response. */
-export const CHUNK_WEEKS = 4;
 const GYM_MINUTES = 60;
 
 /** No workout on race day: the last trainable day is the day before it. */

@@ -8,7 +8,7 @@ const PLANS = '/api/v1/plans';
 
 // ----- a fake AI provider: no network, fully controlled by each test -----
 
-let mode: 'ok' | 'invalid' | 'rate-limited' = 'ok';
+let mode: 'ok' | 'invalid' | 'rate-limited' | 'quota' | 'truncated' = 'ok';
 let prompts: string[] = [];
 
 const interval = [
@@ -42,6 +42,11 @@ const fakeAi: PlanAiProvider = {
   async generateJson({ prompt }) {
     prompts.push(prompt);
     if (mode === 'rate-limited') throw new AiProviderError('RATE_LIMITED', 'fake 429');
+    if (mode === 'quota') throw new AiProviderError('QUOTA_EXHAUSTED', 'fake daily 429');
+    // "truncated": a whole 12-week block does not fit in one answer, a half does.
+    if (mode === 'truncated' && prompt.includes('Write block weeks 1 to 12')) {
+      throw new AiProviderError('TRUNCATED', 'fake output limit');
+    }
     const answer = answerFor(prompt);
     if (mode === 'invalid')
       answer.workouts[0]!.steps = [{ intensity: 'TURBO', minutes: 5 }] as never;
@@ -144,12 +149,36 @@ describe('AI training plans', () => {
     expect(sent).toContain('finish in 0:50');
   });
 
-  it('writes at most 12 weeks per block and splits them over several AI calls', async () => {
+  it('writes at most 12 weeks per block, in a single AI request', async () => {
     const token = await athlete();
     const res = await generate(token, form(141)).expect(201);
     expect(res.body.data.draft).toMatchObject({ totalBlocks: 2, weeks: 12, endDate: day(84) });
+    expect(prompts).toHaveLength(1);
+    expect(prompts[0]).toContain('Write block weeks 1 to 12');
+  });
+
+  it('splits a block only when the answer is cut off, and never beyond 3 requests', async () => {
+    const token = await athlete();
+    mode = 'truncated';
+    const res = await generate(token, form(141)).expect(201);
+    expect(res.body.data.draft.weeks).toBe(12);
     expect(prompts).toHaveLength(3);
-    expect(prompts[2]).toContain('Write block weeks 9 to 12');
+    expect(prompts[1]).toContain('Write block weeks 1 to 6');
+    expect(prompts[2]).toContain('Write block weeks 7 to 12');
+  });
+
+  it('reports an exhausted provider quota apart from the per-user limit, uncounted', async () => {
+    const token = await athlete();
+    mode = 'quota';
+    const res = await generate(token, form(30)).expect(503);
+    expect(res.body.error.code).toBe('AI_QUOTA_EXHAUSTED');
+    expect(res.body.error.message).toContain('AI capacity for today is used up');
+    // One request, no retry, and the athlete's daily generation is intact.
+    expect(prompts).toHaveLength(1);
+    expect((await state(token)).nextGenerationAt).toBeNull();
+
+    mode = 'ok';
+    await generate(token, form(30)).expect(201);
   });
 
   it('saves nothing when the AI returns an invalid workout, and does not count the attempt', async () => {
@@ -159,6 +188,8 @@ describe('AI training plans', () => {
     expect(res.body.error.code).toBe('AI_INVALID_PLAN');
     expect(await prisma.workout.count()).toBe(0);
     expect(await prisma.planDraft.count()).toBe(0);
+    // Invalid output is not re-asked.
+    expect(prompts).toHaveLength(1);
 
     mode = 'rate-limited';
     expect((await generate(token, form(30)).expect(503)).body.error.code).toBe('AI_RATE_LIMITED');

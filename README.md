@@ -91,7 +91,7 @@ for what is).
 - Production build of the API (single bundled file) and a multi-stage `Dockerfile`. The
   bundle and the production-only package were run and tested locally; **the Docker image
   itself has not been built yet** (it is built by CI on the first push).
-- 102 integration tests (Vitest + Supertest) running against a real, isolated PostgreSQL
+- 104 integration tests (Vitest + Supertest) running against a real, isolated PostgreSQL
   database, including the coach/athlete authorization rules and the AI plans (with the AI
   provider mocked).
 
@@ -504,8 +504,14 @@ Athletes only (`403 ATHLETES_ONLY` otherwise), always for the signed-in account.
 | `DELETE /plans/blocks/:id`          | Delete one block and its workouts that are not completed        | `204`             |
 
 Errors: `409 CYCLE_OVERLAP`, `409 NEXT_BLOCK_LOCKED`, `429 PLAN_LIMIT_REACHED`,
-`502 AI_INVALID_PLAN`, `502 AI_UNAVAILABLE`, `503 AI_RATE_LIMITED`, `503 AI_OVERLOADED`,
+`502 AI_INVALID_PLAN`, `502 AI_UNAVAILABLE`, `503 AI_RATE_LIMITED`, `503 AI_QUOTA_EXHAUSTED`, `503 AI_OVERLOADED`,
 `503 AI_NOT_CONFIGURED`. A failed generation does not consume the daily limit.
+
+**Provider quota.** The Gemini free tier allows few requests per day and per minute, shared
+by the whole application. So a block costs a single request (it is split, into at most three,
+only when the answer is cut off by the output limit), nothing is retried automatically, and
+invalid output is not asked again. When the daily quota runs out the API answers
+`AI_QUOTA_EXHAUSTED`, which is different from the per-user limit (`PLAN_LIMIT_REACHED`).
 
 **Privacy.** The prompt is built on the server from the form answers, the athlete's level,
 dates and, for a continuation block, the previous block's adherence (workouts completed out of

@@ -95,7 +95,7 @@ Estas ainda não estão implementadas (veja o
 - Build de produção da API (um único arquivo empacotado) e um `Dockerfile` multi-stage. O
   pacote de produção foi executado e testado localmente; **a imagem Docker em si ainda não
   foi construída** (o CI a constrói no primeiro push).
-- 102 testes de integração (Vitest + Supertest) executados contra um banco PostgreSQL real e
+- 104 testes de integração (Vitest + Supertest) executados contra um banco PostgreSQL real e
   isolado, incluindo as regras de autorização treinador/atleta e os planos com IA (com o
   provedor de IA simulado).
 
@@ -510,8 +510,14 @@ Somente atletas (`403 ATHLETES_ONLY` caso contrário), sempre para a própria co
 | `DELETE /plans/blocks/:id`          | Exclui um bloco e seus treinos não concluídos                      | `204`             |
 
 Erros: `409 CYCLE_OVERLAP`, `409 NEXT_BLOCK_LOCKED`, `429 PLAN_LIMIT_REACHED`,
-`502 AI_INVALID_PLAN`, `502 AI_UNAVAILABLE`, `503 AI_RATE_LIMITED`, `503 AI_OVERLOADED`,
+`502 AI_INVALID_PLAN`, `502 AI_UNAVAILABLE`, `503 AI_RATE_LIMITED`, `503 AI_QUOTA_EXHAUSTED`, `503 AI_OVERLOADED`,
 `503 AI_NOT_CONFIGURED`. Uma geração que falha não consome o limite diário.
+
+**Cota do provedor.** O plano gratuito do Gemini tem poucos pedidos por dia e por minuto,
+compartilhados pela aplicação inteira. Por isso um bloco custa um único pedido (ele só é
+dividido, em no máximo três, se a resposta for cortada pelo limite de saída), nada é repetido
+automaticamente e uma saída inválida não é pedida de novo. Quando a cota diária acaba, a API
+responde `AI_QUOTA_EXHAUSTED`, diferente do limite por usuário (`PLAN_LIMIT_REACHED`).
 
 **Privacidade.** O prompt é montado no servidor com as respostas do formulário, o nível do
 atleta, datas e, num bloco de continuação, a aderência do bloco anterior (treinos concluídos

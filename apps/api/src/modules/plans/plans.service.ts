@@ -16,7 +16,6 @@ import {
   addDays,
   blockWeekCount,
   buildChunkPrompt,
-  CHUNK_WEEKS,
   diffDays,
   parseChunk,
   parseDay,
@@ -109,7 +108,8 @@ async function toCycleSummary(cycle: CycleRow, today: Date): Promise<PlanCycleSu
 function toUserFacingError(error: unknown): unknown {
   if (
     error instanceof PlanOutputError ||
-    (error instanceof AiProviderError && error.kind === 'INVALID_OUTPUT')
+    (error instanceof AiProviderError &&
+      (error.kind === 'INVALID_OUTPUT' || error.kind === 'TRUNCATED'))
   ) {
     return new AppError(
       502,
@@ -118,11 +118,19 @@ function toUserFacingError(error: unknown): unknown {
     );
   }
   if (error instanceof AiProviderError) {
+    if (error.kind === 'QUOTA_EXHAUSTED') {
+      // Not the per-user 24-hour limit (PLAN_LIMIT_REACHED): this one is the whole app's.
+      return new AppError(
+        503,
+        'AI_QUOTA_EXHAUSTED',
+        'AI capacity for today is used up, try again tomorrow. This attempt was not counted.',
+      );
+    }
     if (error.kind === 'RATE_LIMITED') {
       return new AppError(
         503,
         'AI_RATE_LIMITED',
-        'The AI service is receiving too many requests right now. Try again in a few minutes.',
+        'The AI service is receiving too many requests right now. Try again in a minute.',
       );
     }
     if (error.kind === 'OVERLOADED') {
@@ -169,16 +177,28 @@ export function createPlansService(provider: PlanAiProvider | null) {
   async function writeBlock(ai: PlanAiProvider, ctx: PlanContext): Promise<DraftWorkout[]> {
     const weeks = blockWeekCount(ctx);
     const workouts: DraftWorkout[] = [];
-    for (let from = 1; from <= weeks; from += CHUNK_WEEKS) {
-      const to = Math.min(weeks, from + CHUNK_WEEKS - 1);
+    const write = async (from: number, to: number) => {
       const answer = await ai.generateJson({
         system: PLAN_SYSTEM_PROMPT,
         prompt: buildChunkPrompt(ctx, from, to, workouts),
         jsonSchema: planResponseJsonSchema(ctx),
       });
       workouts.push(...parseChunk(answer, ctx, from, to));
+    };
+
+    // The provider's quota is small and shared by every user, so a block is one request.
+    // Only an answer cut off by the output limit is asked again, as two halves: at most
+    // three requests. Invalid output is never re-asked; it fails the generation.
+    try {
+      await write(1, weeks);
+    } catch (error) {
+      const splittable = error instanceof AiProviderError && error.kind === 'TRUNCATED';
+      if (!splittable || weeks < 2) throw error;
+      const half = Math.ceil(weeks / 2);
+      await write(1, half);
+      await write(half + 1, weeks);
     }
-    // A short final chunk may legitimately be empty; a whole block may not.
+    // A short final part may legitimately be empty; a whole block may not.
     if (workouts.length === 0) throw new PlanOutputError('The plan has no workouts');
     return workouts.sort((a, b) => a.date.localeCompare(b.date));
   }
