@@ -28,9 +28,16 @@ export const INTENSITY_BADGE: Record<WorkoutIntensity, string> = {
   HARD: 'bg-red-50 text-red-700',
 };
 
+const formatMinutes = (minutes: number): string => {
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  if (!h) return `${m} min`;
+  return m ? `${h}h ${m}min` : `${h}h`;
+};
+
 export const formatTarget = (target: WorkoutTarget): string =>
   target.type === 'DURATION'
-    ? `${target.minutes} min`
+    ? formatMinutes(target.minutes)
     : target.meters >= 1000
       ? `${target.meters / 1000} km`
       : `${target.meters} m`;

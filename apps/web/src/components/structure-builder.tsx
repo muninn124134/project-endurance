@@ -6,6 +6,7 @@ import {
   type WorkoutLoop,
   type WorkoutStep,
 } from '@endurance/shared';
+import { useState } from 'react';
 
 export const SPORTS: { value: PrimarySport; label: string }[] = [
   { value: 'RUNNING', label: 'Running' },
@@ -64,7 +65,31 @@ function Controls({
 
 function StepRow({ step, onChange }: { step: WorkoutStep; onChange: (s: WorkoutStep) => void }) {
   const isDistance = step.target.type === 'DISTANCE';
-  const value = step.target.type === 'DISTANCE' ? step.target.meters : step.target.minutes;
+  const meters = step.target.type === 'DISTANCE' ? step.target.meters : 0;
+  const minutes = step.target.type === 'DURATION' ? step.target.minutes : 0;
+  // Distance is stored in metres; the unit is only a display/entry choice (default km).
+  const [unit, setUnit] = useState<'km' | 'm'>(meters % 1000 === 0 ? 'km' : 'm');
+
+  const hrs = Math.floor(minutes / 60);
+  const mins = minutes % 60;
+  const setDuration = (h: number, m: number) =>
+    onChange({
+      ...step,
+      target: { type: 'DURATION', minutes: Math.min(1440, Math.max(1, h * 60 + m)) },
+    });
+
+  const distanceValue = unit === 'km' ? meters / 1000 : meters;
+  const setDistance = (value: number, u: 'km' | 'm') =>
+    onChange({
+      ...step,
+      target: {
+        type: 'DISTANCE',
+        meters: Math.max(1, Math.round(value * (u === 'km' ? 1000 : 1))),
+      },
+    });
+
+  const num = (e: React.ChangeEvent<HTMLInputElement>) => Math.max(0, Number(e.target.value) || 0);
+
   return (
     <div className="flex flex-wrap items-center gap-1.5">
       <select
@@ -82,35 +107,64 @@ function StepRow({ step, onChange }: { step: WorkoutStep; onChange: (s: WorkoutS
       <select
         aria-label="Target type"
         value={step.target.type}
-        onChange={(e) =>
-          onChange({
-            ...step,
-            target:
-              e.target.value === 'DISTANCE'
-                ? { type: 'DISTANCE', meters: 1000 }
-                : { type: 'DURATION', minutes: 10 },
-          })
-        }
+        onChange={(e) => {
+          if (e.target.value === 'DISTANCE') {
+            setUnit('km');
+            onChange({ ...step, target: { type: 'DISTANCE', meters: 1000 } });
+          } else {
+            onChange({ ...step, target: { type: 'DURATION', minutes: 10 } });
+          }
+        }}
         className={smallInput}
       >
         <option value="DURATION">Duration</option>
         <option value="DISTANCE">Distance</option>
       </select>
-      <input
-        aria-label={isDistance ? 'Metres' : 'Minutes'}
-        type="number"
-        min="1"
-        value={value}
-        onChange={(e) => {
-          const n = Math.max(1, Math.round(Number(e.target.value) || 0));
-          onChange({
-            ...step,
-            target: isDistance ? { type: 'DISTANCE', meters: n } : { type: 'DURATION', minutes: n },
-          });
-        }}
-        className={`${smallInput} w-20`}
-      />
-      <span className="text-xs text-slate-500">{isDistance ? 'm' : 'min'}</span>
+
+      {isDistance ? (
+        <>
+          <input
+            aria-label="Distance"
+            type="number"
+            min="0"
+            step={unit === 'km' ? '0.1' : '1'}
+            value={distanceValue}
+            onChange={(e) => setDistance(num(e), unit)}
+            className={`${smallInput} w-20`}
+          />
+          <select
+            aria-label="Distance unit"
+            value={unit}
+            onChange={(e) => setUnit(e.target.value as 'km' | 'm')}
+            className={smallInput}
+          >
+            <option value="km">km</option>
+            <option value="m">m</option>
+          </select>
+        </>
+      ) : (
+        <>
+          <input
+            aria-label="Hours"
+            type="number"
+            min="0"
+            value={hrs}
+            onChange={(e) => setDuration(num(e), mins)}
+            className={`${smallInput} w-14`}
+          />
+          <span className="text-xs text-slate-500">h</span>
+          <input
+            aria-label="Minutes"
+            type="number"
+            min="0"
+            value={mins}
+            onChange={(e) => setDuration(hrs, num(e))}
+            className={`${smallInput} w-14`}
+          />
+          <span className="text-xs text-slate-500">min</span>
+        </>
+      )}
+
       <input
         aria-label="Step label"
         value={step.label ?? ''}
