@@ -20,9 +20,9 @@ import {
   diffDays,
   parseChunk,
   parseDay,
-  PLAN_RESPONSE_JSON_SCHEMA,
   PLAN_SYSTEM_PROMPT,
   PlanOutputError,
+  planResponseJsonSchema,
   toDay,
   todayUtc,
   type DraftWorkout,
@@ -174,10 +174,12 @@ export function createPlansService(provider: PlanAiProvider | null) {
       const answer = await ai.generateJson({
         system: PLAN_SYSTEM_PROMPT,
         prompt: buildChunkPrompt(ctx, from, to, workouts),
-        jsonSchema: PLAN_RESPONSE_JSON_SCHEMA,
+        jsonSchema: planResponseJsonSchema(ctx),
       });
       workouts.push(...parseChunk(answer, ctx, from, to));
     }
+    // A short final chunk may legitimately be empty; a whole block may not.
+    if (workouts.length === 0) throw new PlanOutputError('The plan has no workouts');
     return workouts.sort((a, b) => a.date.localeCompare(b.date));
   }
 

@@ -131,6 +131,7 @@ export function buildChunkPrompt(
   written: DraftWorkout[],
 ): string {
   const { answers } = ctx;
+  const chosen = answers.trainingDays;
   const planWeekOffset = Math.floor(diffDays(ctx.blockStart, ctx.cycleStart) / 7);
   const totalPlanWeeks = Math.ceil((diffDays(ctx.raceDate, ctx.cycleStart) + 1) / 7);
   const blockWeeks = blockWeekCount(ctx);
@@ -150,7 +151,7 @@ export function buildChunkPrompt(
     reachesRace
       ? '- This block ends with the race: taper in the final one or two weeks.'
       : '- The race is after this block: keep building, do not taper yet.',
-    `- Weekly training time: about ${answers.hoursPerWeek} hours in total, gym sessions included.`,
+    `- Weekly training time: about ${answers.hoursPerWeek} hours (${answers.hoursPerWeek * 60} minutes) in total, gym sessions included.`,
     answers.trainingDays.length > 0
       ? `- Training days: ${answers.trainingDays.join(', ')}. Use only these days.`
       : '- Training days: choose the best days yourself and include rest days.',
@@ -183,8 +184,12 @@ export function buildChunkPrompt(
 
   lines.push('', 'TASK', `Write block weeks ${fromWeek} to ${toWeek}.`, 'Available days:');
   for (let week = fromWeek; week <= toWeek; week += 1) {
-    const days = weekDays(ctx, week).map((day) => `${weekdayOf(day)} ${toDay(day)}`);
-    lines.push(`- Block week ${week} (plan week ${planWeekOffset + week}): ${days.join(', ')}.`);
+    const days = weekDays(ctx, week)
+      .filter((day) => chosen.length === 0 || chosen.includes(weekdayOf(day)))
+      .map((day) => `${weekdayOf(day)} ${toDay(day)}`);
+    lines.push(
+      `- Block week ${week} (plan week ${planWeekOffset + week}): ${days.join(', ') || 'no workouts'}.`,
+    );
   }
 
   lines.push(
@@ -195,7 +200,7 @@ export function buildChunkPrompt(
     '- An entry of "steps" is either a step {intensity, minutes, label} or a loop {repeat, steps, label} whose steps are plain steps. Use loops for intervals.',
     `- Intensity is one of ${WORKOUT_INTENSITIES.join(', ')}. Minutes are whole numbers.`,
     '- Every endurance workout has a warm-up, a main part and a cool-down.',
-    '- Keep each week close to the weekly training time; progress gradually with an easier week every third or fourth week.',
+    `- Add up the minutes of every workout of a week (a loop counts repeat times its steps): a normal week totals ${Math.round(answers.hoursPerWeek * 51)} to ${answers.hoursPerWeek * 60} minutes. Add workouts or lengthen them until it does. Only easier weeks (every third or fourth week) and the taper may go lower.`,
     '- The longest workout of each week is on the long workout day.',
     '- A gym workout has sport GYM, title "Gym" and no steps; it counts as 60 minutes.',
     '- Schedule workouts only on the available days listed above, never on the race day, and at most one workout per sport per day.',
@@ -216,8 +221,11 @@ const aiStepJsonSchema = {
   required: ['intensity', 'minutes'],
 };
 
-/** Sent to the provider so it answers in this shape. A "steps" entry is a step or a loop. */
-export const PLAN_RESPONSE_JSON_SCHEMA = {
+/**
+ * Sent to the provider so it answers in this shape. A "steps" entry is a step or a loop.
+ * Days and sports are narrowed to what this athlete's answers allow.
+ */
+export const planResponseJsonSchema = ({ answers }: PlanContext) => ({
   type: 'object',
   properties: {
     workouts: {
@@ -226,8 +234,11 @@ export const PLAN_RESPONSE_JSON_SCHEMA = {
         type: 'object',
         properties: {
           week: { type: 'integer', minimum: 1 },
-          day: { type: 'string', enum: WEEKDAYS },
-          sport: { type: 'string', enum: PRIMARY_SPORTS.filter((sport) => sport !== 'OTHER') },
+          day: {
+            type: 'string',
+            enum: answers.trainingDays.length > 0 ? answers.trainingDays : WEEKDAYS,
+          },
+          sport: { type: 'string', enum: allowedSports(answers) },
           title: { type: 'string' },
           steps: {
             type: 'array',
@@ -246,7 +257,7 @@ export const PLAN_RESPONSE_JSON_SCHEMA = {
     },
   },
   required: ['workouts'],
-};
+});
 
 const aiStepSchema = z.object({
   intensity: workoutIntensitySchema,
@@ -269,7 +280,6 @@ const aiChunkSchema = z.object({
         steps: z.array(z.union([aiLoopSchema, aiStepSchema])).optional(),
       }),
     )
-    .min(1)
     .max(200),
 });
 
@@ -291,7 +301,9 @@ const label = (text: string | undefined) => text?.trim().slice(0, 60) || undefin
 /**
  * Turns one AI answer into workouts, or throws: a single invalid workout rejects the whole
  * answer, so nothing half-valid is ever saved. Every workout is checked with the same shared
- * schema the regular "create workout" endpoint uses.
+ * schema the regular "create workout" endpoint uses. The one thing that is dropped instead of
+ * rejected is a valid workout placed on a day the block does not have (after its last day, or
+ * on race day): models do that in the final, shorter week.
  */
 export function parseChunk(
   raw: unknown,
@@ -305,7 +317,7 @@ export function parseChunk(
   const sports = allowedSports(ctx.answers);
   const chosenDays = ctx.answers.trainingDays;
 
-  return parsed.data.workouts.map((item) => {
+  const workouts = parsed.data.workouts.flatMap((item): DraftWorkout[] => {
     if (item.week < fromWeek || item.week > toWeek) throw new PlanOutputError('Week out of range');
     if (chosenDays.length > 0 && !chosenDays.includes(item.day)) {
       throw new PlanOutputError('Workout on a day the athlete did not choose');
@@ -313,16 +325,18 @@ export function parseChunk(
     if (!sports.includes(item.sport)) throw new PlanOutputError('Sport not allowed for this race');
 
     const date = weekDays(ctx, item.week).find((day) => weekdayOf(day) === item.day);
-    if (!date) throw new PlanOutputError('Workout outside the block or on race day');
+    if (!date) return [];
 
     if (item.sport === 'GYM') {
-      return {
-        date: toDay(date),
-        sport: 'GYM',
-        title: 'Gym',
-        durationMinutes: GYM_MINUTES,
-        structure: null,
-      };
+      return [
+        {
+          date: toDay(date),
+          sport: 'GYM',
+          title: 'Gym',
+          durationMinutes: GYM_MINUTES,
+          structure: null,
+        },
+      ];
     }
 
     const structure: WorkoutItem[] = (item.steps ?? []).map((entry) =>
@@ -354,12 +368,15 @@ export function parseChunk(
     if (!workout.success || !workout.data.structure) {
       throw new PlanOutputError('A workout failed validation');
     }
-    return {
-      date: workout.data.date,
-      sport: workout.data.sport,
-      title: workout.data.title,
-      durationMinutes: totalWorkoutMinutes(workout.data.structure),
-      structure: workout.data.structure,
-    };
+    return [
+      {
+        date: workout.data.date,
+        sport: workout.data.sport,
+        title: workout.data.title,
+        durationMinutes: totalWorkoutMinutes(workout.data.structure),
+        structure: workout.data.structure,
+      },
+    ];
   });
+  return workouts;
 }
