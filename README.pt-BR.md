@@ -85,11 +85,19 @@ Estas ainda não estão implementadas (veja o
   área do treinador (lista de atletas e o calendário de cada atleta), configurações (perfil,
   código do treinador, treinadores vinculados), troca de senha, renovação automática do access
   token e tratamento de sessão expirada.
+- Planos de treino com IA (somente atletas): um formulário fechado (prova, objetivo, data da
+  prova, horas por semana, dias de treino, dia do longo, academia opcional) vira um plano
+  escrito pelo Google Gemini. O plano é um ciclo gerado em blocos de no máximo 12 semanas; o
+  atleta revisa um resumo antes de qualquer coisa ir para o calendário, continua com "Generate
+  next block" na última semana do bloco e pode excluir um bloco ou o ciclo inteiro (treinos
+  concluídos permanecem). Cada treino gerado é validado com os mesmos schemas de um treino
+  manual, o rascunho fica no servidor e cada usuário tem uma geração a cada 24 horas.
 - Build de produção da API (um único arquivo empacotado) e um `Dockerfile` multi-stage. O
   pacote de produção foi executado e testado localmente; **a imagem Docker em si ainda não
   foi construída** (o CI a constrói no primeiro push).
-- 84 testes de integração (Vitest + Supertest) executados contra um banco PostgreSQL real e
-  isolado, incluindo as regras de autorização treinador/atleta.
+- 102 testes de integração (Vitest + Supertest) executados contra um banco PostgreSQL real e
+  isolado, incluindo as regras de autorização treinador/atleta e os planos com IA (com o
+  provedor de IA simulado).
 
 ### Funcionalidades planejadas
 
@@ -359,6 +367,11 @@ Edite o `.env`:
   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
   ```
 
+- Opcional — planos de treino com IA: defina `GEMINI_API_KEY` com uma chave do
+  [Google AI Studio](https://aistudio.google.com/apikey). Sem ela a aplicação funciona
+  normalmente e os endpoints de plano respondem `503 AI_NOT_CONFIGURED`. `GEMINI_MODEL` tem
+  como padrão `gemini-3.5-flash-lite`.
+
 A API valida essas variáveis ao iniciar e se recusa a rodar se alguma estiver ausente ou
 inválida. O `.env` é ignorado pelo git; nunca faça commit dele.
 
@@ -481,6 +494,31 @@ Todos exigem `Authorization: Bearer <accessToken>`.
 O acesso é sempre checado no backend: um usuário alcança um treino apenas como o atleta dele ou
 como um dos treinadores daquele atleta; acesso sem relação retorna `403`/`404`. Só o atleta
 conclui; só o treinador define a mensagem do treinador.
+
+### Planos de treino com IA
+
+Somente atletas (`403 ATHLETES_ONLY` caso contrário), sempre para a própria conta.
+
+| Endpoint                            | Finalidade                                                         | Sucesso           |
+| ----------------------------------- | ------------------------------------------------------------------ | ----------------- |
+| `GET /plans`                        | Ciclo ativo e blocos, rascunho pendente, próxima geração permitida | `200` `{ plan }`  |
+| `POST /plans/generate`              | Gera o primeiro bloco de um novo ciclo a partir do formulário      | `201` `{ draft }` |
+| `POST /plans/cycles/:id/next-block` | Gera o próximo bloco: `{ hoursPerWeek, trainingDays? }`            | `201` `{ draft }` |
+| `POST /plans/drafts/:id/save`       | Adiciona os treinos do rascunho ao calendário (uma transação)      | `200` `{ plan }`  |
+| `POST /plans/drafts/:id/discard`    | Descarta o rascunho (continua contando no limite de 24 horas)      | `204`             |
+| `DELETE /plans/cycles/:id`          | Exclui o ciclo e seus treinos não concluídos                       | `204`             |
+| `DELETE /plans/blocks/:id`          | Exclui um bloco e seus treinos não concluídos                      | `204`             |
+
+Erros: `409 CYCLE_OVERLAP`, `409 NEXT_BLOCK_LOCKED`, `429 PLAN_LIMIT_REACHED`,
+`502 AI_INVALID_PLAN`, `502 AI_UNAVAILABLE`, `503 AI_RATE_LIMITED`, `503 AI_OVERLOADED`,
+`503 AI_NOT_CONFIGURED`. Uma geração que falha não consome o limite diário.
+
+**Privacidade.** O prompt é montado no servidor com as respostas do formulário, o nível do
+atleta, datas e, num bloco de continuação, a aderência do bloco anterior (treinos concluídos
+sobre planejados, PSE médio). Nenhum nome, e-mail ou outro dado pessoal é enviado. No **plano
+gratuito do Gemini, o Google pode usar o conteúdo enviado para melhorar seus produtos**; use
+uma chave paga se isso não for aceitável. O provedor fica atrás de uma interface pequena
+(`apps/api/src/modules/plans/ai`) e pode ser trocado por configuração.
 
 ## Segurança
 

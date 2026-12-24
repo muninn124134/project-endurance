@@ -75,6 +75,13 @@ for what is).
   edit and delete that athlete's workouts, only the athlete completes, and only a coach writes
   the coach message. Every check runs on the backend and is scoped so a coach reaches only
   their own athletes.
+- AI training plans (athletes only): a closed form (race, goal, race date, weekly hours,
+  training days, long day, optional gym sessions) becomes a plan written by Google Gemini.
+  A plan is a training cycle generated in blocks of at most 12 weeks; the athlete reviews a
+  summary before anything is added to the calendar, continues with "Generate next block" in
+  the last week of a block, and can delete a block or the whole cycle (completed workouts
+  stay). Every generated workout is validated with the same schemas as a hand-made one, the
+  draft is kept server-side, and each user gets one generation per 24 hours.
 - Security middleware: Helmet, CORS allowlist, rate limiting with counters stored in
   PostgreSQL (shared by every API instance), CSRF protection, input validation, centralized
   error handling, environment validation.
@@ -84,8 +91,9 @@ for what is).
 - Production build of the API (single bundled file) and a multi-stage `Dockerfile`. The
   bundle and the production-only package were run and tested locally; **the Docker image
   itself has not been built yet** (it is built by CI on the first push).
-- 84 integration tests (Vitest + Supertest) running against a real, isolated PostgreSQL
-  database, including the coach/athlete authorization rules.
+- 102 integration tests (Vitest + Supertest) running against a real, isolated PostgreSQL
+  database, including the coach/athlete authorization rules and the AI plans (with the AI
+  provider mocked).
 
 ### Planned functionality
 
@@ -353,6 +361,11 @@ Edit `.env`:
   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
   ```
 
+- Optional — AI training plans: set `GEMINI_API_KEY` to a
+  [Google AI Studio](https://aistudio.google.com/apikey) key. Without it the application
+  works normally and the plan endpoints answer `503 AI_NOT_CONFIGURED`. `GEMINI_MODEL`
+  defaults to `gemini-3.5-flash-lite`.
+
 The API validates these variables at startup and refuses to run if any is missing or invalid.
 `.env` is git-ignored; never commit it.
 
@@ -475,6 +488,31 @@ All of these require `Authorization: Bearer <accessToken>`.
 Access is always checked on the backend: a user reaches a workout only as its athlete or as one
 of that athlete's coaches; unrelated access returns `403`/`404`. Only the athlete completes a
 workout; only a coach sets the coach message.
+
+### AI training plans
+
+Athletes only (`403 ATHLETES_ONLY` otherwise), always for the signed-in account.
+
+| Endpoint                            | Purpose                                                         | Success           |
+| ----------------------------------- | --------------------------------------------------------------- | ----------------- |
+| `GET /plans`                        | Active cycle and blocks, pending draft, next allowed generation | `200` `{ plan }`  |
+| `POST /plans/generate`              | Generate the first block of a new cycle from the form           | `201` `{ draft }` |
+| `POST /plans/cycles/:id/next-block` | Generate the next block: `{ hoursPerWeek, trainingDays? }`      | `201` `{ draft }` |
+| `POST /plans/drafts/:id/save`       | Add the draft's workouts to the calendar (one transaction)      | `200` `{ plan }`  |
+| `POST /plans/drafts/:id/discard`    | Discard the draft (still counts for the 24-hour limit)          | `204`             |
+| `DELETE /plans/cycles/:id`          | Delete a cycle and its workouts that are not completed          | `204`             |
+| `DELETE /plans/blocks/:id`          | Delete one block and its workouts that are not completed        | `204`             |
+
+Errors: `409 CYCLE_OVERLAP`, `409 NEXT_BLOCK_LOCKED`, `429 PLAN_LIMIT_REACHED`,
+`502 AI_INVALID_PLAN`, `502 AI_UNAVAILABLE`, `503 AI_RATE_LIMITED`, `503 AI_OVERLOADED`,
+`503 AI_NOT_CONFIGURED`. A failed generation does not consume the daily limit.
+
+**Privacy.** The prompt is built on the server from the form answers, the athlete's level,
+dates and, for a continuation block, the previous block's adherence (workouts completed out of
+planned, average RPE). No name, email or other personal data is sent. On the Gemini **free
+tier, Google may use the submitted content to improve its products**; use a paid key if that
+is not acceptable. The provider lives behind one small interface
+(`apps/api/src/modules/plans/ai`) and can be swapped by configuration.
 
 ## Security
 
