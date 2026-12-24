@@ -83,4 +83,15 @@ describe('workout templates', () => {
     await create(token, { sport: 'RUNNING' }).expect(400); // missing title
     await api().get(TEMPLATES).expect(401);
   });
+
+  it('rejects a non-coach (403)', async () => {
+    await register({ email: 'athlete@example.com', roles: ['ATHLETE'] }).expect(201);
+    const res = await api()
+      .post(`${AUTH}/login`)
+      .set('X-Client-Type', 'mobile')
+      .send({ email: 'athlete@example.com', password: 'Str0ngPassword' });
+    const token = res.body.data.accessToken as string;
+    await api().get(TEMPLATES).set(auth(token)).expect(403);
+    await create(token, { title: 'x', sport: 'RUNNING' }).expect(403);
+  });
 });

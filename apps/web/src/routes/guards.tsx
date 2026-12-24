@@ -28,6 +28,14 @@ export function RequireOnboarding() {
   return <Outlet />;
 }
 
+/** Coach-only pages: a non-coach is sent back to the home calendar. */
+export function RequireCoach() {
+  const { user, isLoading } = useAuth();
+  if (isLoading) return <FullPageLoader />;
+  if (!user?.roles.includes('COACH')) return <Navigate to="/" replace />;
+  return <Outlet />;
+}
+
 /** Login/registration pages: signed-in users are sent on to the app. */
 export function PublicOnlyRoute() {
   const { user, isLoading } = useAuth();
