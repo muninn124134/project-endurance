@@ -173,7 +173,11 @@ export function totalWorkoutMinutes(items: WorkoutItem[]): number {
 export const dateOnlySchema = z
   .string()
   .regex(/^\d{4}-\d{2}-\d{2}$/, 'Use a YYYY-MM-DD date')
-  .refine((value) => !Number.isNaN(Date.parse(value)), 'Not a real date');
+  // Round trip: Date.parse alone accepts '2027-02-31' and silently rolls it into March.
+  .refine((value) => {
+    const time = Date.parse(`${value}T00:00:00Z`);
+    return !Number.isNaN(time) && new Date(time).toISOString().slice(0, 10) === value;
+  }, 'Not a real date');
 
 export const createWorkoutSchema = z.object({
   date: dateOnlySchema,

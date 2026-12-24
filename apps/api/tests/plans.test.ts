@@ -259,8 +259,11 @@ describe('AI training plans', () => {
 
     // Only hours and days may change; the long day must still fit the chosen days.
     await next({ hoursPerWeek: 6, trainingDays: ['MON', 'WED'] }).expect(400);
-    const draft = (await next({ hoursPerWeek: 6, trainingDays: ['TUE', 'THU', 'SAT'] }).expect(201))
-      .body.data.draft;
+    // Locked answers sent anyway (race, long day) are ignored.
+    const locked = { race: { type: 'TRIATHLON', distance: 'FULL' }, longDay: 'TUE' };
+    const draft = (
+      await next({ hoursPerWeek: 6, trainingDays: ['TUE', 'THU', 'SAT'], ...locked }).expect(201)
+    ).body.data.draft;
     expect(draft).toMatchObject({ kind: 'NEXT_BLOCK', blockIndex: 2, startDate: day(4) });
     expect(prompts[0]).toContain('completed 1 of');
     expect(prompts[0]).toContain('RPE): 8.0');
@@ -269,6 +272,7 @@ describe('AI training plans', () => {
     const after = (await save(token, draft.id).expect(200)).body.data.plan.cycle;
     expect(after.blocks).toHaveLength(2);
     expect(after).toMatchObject({ hoursPerWeek: 6, trainingDays: ['TUE', 'THU', 'SAT'] });
+    expect(after).toMatchObject({ race: { type: 'RUNNING', distance: '10K' }, longDay: 'SAT' });
   });
 
   it('deleting a block removes only workouts that are not completed', async () => {
@@ -312,6 +316,7 @@ describe('AI training plans', () => {
   it('validates the form', async () => {
     const token = await athlete();
     await generate(token, form(3)).expect(400); // race too soon
+    await generate(token, { ...form(30), raceDate: '2027-02-31' }).expect(400); // not a real day
     await generate(token, form(30, { trainingDays: ['MON'], longDay: 'SAT' })).expect(400);
     await generate(
       token,
