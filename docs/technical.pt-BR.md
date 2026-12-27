@@ -63,7 +63,10 @@ Como o Endurance Project é construído, como executá-lo e como a API se compor
 ### Funcionalidades planejadas
 
 - Tudo o que está listado em [Funcionalidades planejadas](#funcionalidades-planejadas).
-- Telas de autenticação e de treino no mobile (o contrato da API para elas já existe).
+- O restante do aplicativo mobile: edição de treinos, planos com IA, métricas e as telas do
+  treinador. Entrar, onboarding, calendário e conclusão de treino já existem (veja
+  [apps/mobile](../apps/mobile/README.md)); foram executados só na prévia do navegador, não em
+  um aparelho.
 - Testes end-to-end (o Playwright está configurado com uma primeira spec, mas ainda não faz
   parte do CI).
 
@@ -84,7 +87,8 @@ Estas ainda não estão implementadas (veja o
 - Status de conclusão mais ricos (parcialmente concluído, não realizado) além de planejado/feito.
 - Vínculo treinador-atleta por convite ou e-mail, além do vínculo por código atual.
 - Verificação de e-mail, redefinição de senha e autenticação multifator.
-- Aplicativo mobile para Android e iOS.
+- As telas restantes do aplicativo mobile (as primeiras já existem; veja
+  [apps/mobile](../apps/mobile/README.md)).
 - Infraestrutura em nuvem e pipeline de deploy.
 
 ## Stack de tecnologia
@@ -139,7 +143,7 @@ implementadas.
 flowchart LR
     subgraph clients["Clientes"]
         web["React Web<br/>(auth, onboarding, calendário, treinador)"]
-        mobile["React Native Mobile<br/>(apenas a estrutura)"]:::planned
+        mobile["React Native Mobile<br/>(primeiras telas, sem teste em aparelho)"]:::planned
     end
 
     subgraph local["Desenvolvimento local - implementado"]
@@ -286,7 +290,7 @@ flowchart TD
 │   │       ├── pages/        Login, Cadastro, Onboarding, Calendário, Atletas, Configurações, Troca de senha
 │   │       ├── routes/       Tabela de rotas e guardas
 │   │       └── services/     Cliente da API e serviços de autenticação, treinos e vínculo
-│   └── mobile/               Estrutura do app Expo (sem funcionalidades ainda)
+│   └── mobile/               App Expo (login, calendário, conclusão)
 ├── packages/
 │   └── shared/               Schemas Zod e tipos do contrato da API usados por todos os apps
 ├── infrastructure/

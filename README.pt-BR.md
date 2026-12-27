@@ -58,7 +58,8 @@ Tempo semanal por zona de intensidade, proposto versus feito:
 
 ![Métricas: tempo por zona, proposto versus feito](docs/screenshots/metrics.jpg)
 
-Ainda não construído: o aplicativo mobile (só a casca do projeto), verificação de e-mail e
+Parcialmente construído: o aplicativo mobile (entrar, onboarding, calendário e conclusão de
+treino; veja [apps/mobile](apps/mobile/README.md)). Ainda não construído: verificação de e-mail e
 redefinição de senha, e o deploy em nuvem. A lista completa está no
 [estado da implementação](docs/technical.pt-BR.md#estado-atual-da-implementação).
 

@@ -1,0 +1,101 @@
+import type { Workout } from '@endurance/shared';
+import { Ionicons } from '@expo/vector-icons';
+import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { NavigationContainer } from '@react-navigation/native';
+import { createNativeStackNavigator } from '@react-navigation/native-stack';
+import { ActivityIndicator, View } from 'react-native';
+import { useAuth } from '../auth/AuthContext';
+import { CalendarScreen } from '../screens/CalendarScreen';
+import { CompleteWorkoutScreen } from '../screens/CompleteWorkoutScreen';
+import { LoginScreen } from '../screens/LoginScreen';
+import { OnboardingScreen } from '../screens/OnboardingScreen';
+import { RegisterScreen } from '../screens/RegisterScreen';
+import { SettingsScreen } from '../screens/SettingsScreen';
+import { WorkoutDetailScreen } from '../screens/WorkoutDetailScreen';
+import { colors } from '../theme';
+
+export type AuthStackParams = { Login: undefined; Register: undefined };
+export type OnboardingStackParams = { Onboarding: undefined };
+export type TabParams = { Calendar: undefined; Settings: undefined };
+export type AppStackParams = {
+  Tabs: undefined;
+  WorkoutDetail: { workout: Workout };
+  CompleteWorkout: { workout: Workout };
+};
+
+const AuthStack = createNativeStackNavigator<AuthStackParams>();
+const OnboardingStack = createNativeStackNavigator<OnboardingStackParams>();
+const AppStack = createNativeStackNavigator<AppStackParams>();
+const Tab = createBottomTabNavigator<TabParams>();
+
+const TAB_ICONS: Record<keyof TabParams, keyof typeof Ionicons.glyphMap> = {
+  Calendar: 'calendar-outline',
+  Settings: 'settings-outline',
+};
+
+function Tabs() {
+  return (
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        tabBarActiveTintColor: colors.primary,
+        tabBarInactiveTintColor: colors.textMuted,
+        tabBarIcon: ({ color, size }) => (
+          <Ionicons name={TAB_ICONS[route.name]} color={color} size={size} />
+        ),
+      })}
+    >
+      <Tab.Screen name="Calendar" component={CalendarScreen} />
+      <Tab.Screen name="Settings" component={SettingsScreen} />
+    </Tab.Navigator>
+  );
+}
+
+/**
+ * The route guard: which screens exist depends on the session, so a signed-out user cannot
+ * navigate to an app screen and an account with pending onboarding sees only that.
+ */
+export function RootNavigator() {
+  const { user, isLoading } = useAuth();
+
+  if (isLoading) {
+    return (
+      <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center' }}>
+        <ActivityIndicator size="large" color={colors.primary} accessibilityLabel="Loading" />
+      </View>
+    );
+  }
+
+  return (
+    <NavigationContainer>
+      {!user ? (
+        <AuthStack.Navigator>
+          <AuthStack.Screen name="Login" component={LoginScreen} options={{ headerShown: false }} />
+          <AuthStack.Screen
+            name="Register"
+            component={RegisterScreen}
+            options={{ title: 'Create account' }}
+          />
+        </AuthStack.Navigator>
+      ) : !user.onboardingComplete ? (
+        <OnboardingStack.Navigator screenOptions={{ headerShown: false }}>
+          <OnboardingStack.Screen name="Onboarding" component={OnboardingScreen} />
+        </OnboardingStack.Navigator>
+      ) : (
+        <AppStack.Navigator screenOptions={{ headerBackTitle: 'Back' }}>
+          <AppStack.Screen name="Tabs" component={Tabs} options={{ headerShown: false }} />
+          <AppStack.Screen
+            name="WorkoutDetail"
+            component={WorkoutDetailScreen}
+            options={{ title: 'Workout' }}
+          />
+          <AppStack.Screen
+            name="CompleteWorkout"
+            component={CompleteWorkoutScreen}
+            options={{ title: 'Complete workout' }}
+          />
+        </AppStack.Navigator>
+      )}
+    </NavigationContainer>
+  );
+}

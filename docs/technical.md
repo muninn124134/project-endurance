@@ -61,7 +61,10 @@ How Endurance Project is built, how to run it and how its API behaves. For the o
 ### Planned functionality
 
 - Everything listed under [Planned features](#planned-features).
-- Mobile authentication and training screens (the API contract for them already exists).
+- The rest of the mobile application: workout editing, AI plans, metrics and the coach screens.
+  Sign in, onboarding, the calendar and workout completion exist (see
+  [apps/mobile](../apps/mobile/README.md)); they were run in the browser preview only, not on a
+  device.
 - End-to-end tests (Playwright is configured with a first spec, but it is not part of CI yet).
 
 ### Future infrastructure
@@ -81,7 +84,7 @@ for what is).
 - Richer completion statuses (partially completed, missed) beyond planned/done.
 - Coach-athlete links by invitation or email, in addition to the current code-based linking.
 - Email verification, password reset and multi-factor authentication.
-- Mobile application for Android and iOS.
+- The remaining mobile screens (the first ones exist; see [apps/mobile](../apps/mobile/README.md)).
 - Cloud infrastructure and a deployment pipeline.
 
 ## Technology stack
@@ -135,7 +138,7 @@ Solid boxes and arrows exist today. **Dashed ones are planned** and not implemen
 flowchart LR
     subgraph clients["Clients"]
         web["React Web<br/>(auth, onboarding, calendar, coaching)"]
-        mobile["React Native Mobile<br/>(project shell only)"]:::planned
+        mobile["React Native Mobile<br/>(first screens, not device-tested)"]:::planned
     end
 
     subgraph local["Local development - implemented"]
@@ -282,7 +285,7 @@ flowchart TD
 │   │       ├── pages/        Login, Register, Onboarding, Calendar, Athletes, Settings, Change password
 │   │       ├── routes/       Route table and guards
 │   │       └── services/     API client, auth, workouts and coaching services
-│   └── mobile/               Expo application shell (no features yet)
+│   └── mobile/               Expo application (auth, calendar, completion)
 ├── packages/
 │   └── shared/               Zod schemas and API contract types used by all apps
 ├── infrastructure/
@@ -408,7 +411,7 @@ the image alone: `docker build -f apps/api/Dockerfile -t endurance-api .`
 | `pnpm format`     | Format with Prettier                                     |
 | `pnpm build`      | Type-check and build the web application, bundle the API |
 | `pnpm db:down`    | Stop PostgreSQL (data is kept in a Docker volume)        |
-| `pnpm dev:mobile` | Start the Expo dev server for the mobile shell           |
+| `pnpm dev:mobile` | Start the Expo dev server for the mobile app             |
 
 ## API documentation
 

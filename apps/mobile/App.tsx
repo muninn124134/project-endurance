@@ -1,11 +1,20 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
-import { HomeScreen } from './src/screens/HomeScreen';
+import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AuthProvider } from './src/auth/AuthContext';
+import { RootNavigator } from './src/navigation/RootNavigator';
+
+const queryClient = new QueryClient({ defaultOptions: { queries: { retry: 1 } } });
 
 export default function App() {
   return (
-    <>
-      <HomeScreen />
-      <StatusBar style="auto" />
-    </>
+    <SafeAreaProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
+          <RootNavigator />
+        </AuthProvider>
+      </QueryClientProvider>
+      <StatusBar style="dark" />
+    </SafeAreaProvider>
   );
 }

@@ -1,36 +1,57 @@
 # Endurance Project Mobile
 
-Expo (React Native + TypeScript) application shell. **Only the project structure exists today**:
-there are no authentication screens and the app does not talk to the API yet.
+Expo (React Native + TypeScript) application for Android and iOS. It talks to the same API as
+the web app and reuses the validation schemas from `@endurance/shared`.
+
+## What exists today
+
+| Area             | Status                                                                          |
+| ---------------- | ------------------------------------------------------------------------------- |
+| Sign in          | Done                                                                            |
+| Create account   | Done (athlete, coach or both)                                                   |
+| Onboarding       | Done for both roles                                                             |
+| Calendar         | Done: week strip, workouts of the selected day, today's workouts, overdue state |
+| Workout detail   | Done: steps and nested loops, coach message, completion summary                 |
+| Complete workout | Done: date, RPE 0-10, note to the coach                                         |
+| Settings         | Profile, coach code, sign out                                                   |
+
+Not built yet: creating and editing workouts, AI training plans, metrics, the coach's athlete
+list and templates, linking a coach, changing the password.
+
+It has been run in the browser preview only (`w` in the Expo dev server). **It has not been
+tested on a real device or an emulator yet.**
+
+## Running it
 
 ```bash
-pnpm dev:mobile   # from the repository root; opens the Expo dev server
+pnpm dev:api      # the API, from the repository root
+pnpm dev:mobile   # the Expo dev server; press w for the browser, or scan the QR code with Expo Go
 ```
 
-## Planned structure
+The app finds the API through `EXPO_PUBLIC_API_URL` (see `.env.example`). On a phone,
+`localhost` is the phone itself: use your computer's LAN address, and keep both on the same
+network. For the browser preview, add `http://localhost:8081` to `CORS_ALLOWED_ORIGINS` in the
+root `.env`.
 
-| Directory         | Responsibility                                                 |
-| ----------------- | -------------------------------------------------------------- |
-| `src/screens/`    | Full-screen views (currently a placeholder)                    |
-| `src/components/` | Reusable UI components                                         |
-| `src/navigation/` | Navigators and route guards                                    |
-| `src/services/`   | API client and secure token storage                            |
-| `src/types/`      | App-specific types (shared ones come from `@endurance/shared`) |
+## Structure
 
-Directories are created when their first real file is added.
+| Directory         | Responsibility                                               |
+| ----------------- | ------------------------------------------------------------ |
+| `src/auth/`       | Session state: restore at start, sign in, register, sign out |
+| `src/navigation/` | Navigators; which screens exist depends on the session       |
+| `src/screens/`    | Full-screen views                                            |
+| `src/components/` | Reusable UI                                                  |
+| `src/services/`   | API client and secure token storage                          |
+| `src/lib/`        | Date and form helpers                                        |
 
-## Authentication contract (already supported by the API)
+## Session security
 
-The mobile app uses the same endpoints as the web app. The only difference is how the refresh
-token travels, because native apps have no HttpOnly cookie jar:
-
-1. Send the header `X-Client-Type: mobile` on `POST /api/v1/auth/login`.
-   The response body then includes `refreshToken` (and no cookie is set).
-2. Store the refresh token with **Expo SecureStore** (Keychain / Keystore). Keep the access
-   token in memory only.
-3. To refresh or log out, send `{ "refreshToken": "..." }` in the JSON body of
-   `POST /api/v1/auth/refresh` / `POST /api/v1/auth/logout`.
-4. Every refresh returns a **new** refresh token. Replace the stored one immediately; the
-   old one is revoked and presenting it again revokes the whole session.
-
-See [`docs/security/authentication.md`](../../docs/security/authentication.md).
+- The mobile client sends `X-Client-Type: mobile`, so the API returns the refresh token in
+  the response body instead of a cookie.
+- The **refresh token** is stored with Expo SecureStore (Keychain / Android Keystore). The
+  **access token** is kept in memory only.
+- In the browser preview there is no keystore, and a refresh token is never written to
+  `localStorage`: it stays in memory, so reloading the page signs you out.
+- An expired access token is renewed once and the request retried. Refreshes are serialized,
+  because refresh tokens rotate and a parallel refresh would look like token reuse.
+- Signing out revokes the session on the server and clears the cached data.
