@@ -2,18 +2,7 @@
 
 **English** | [Português (Brasil)](README.pt-BR.md)
 
-Endurance Project is a multi-sport training management platform that connects coaches and athletes.
-
-Coaches who train people remotely usually stitch their work together from spreadsheets,
-messaging apps and PDFs: the plan lives in one place, the athlete's feedback in another, and
-nobody has a reliable picture of what was actually done. Endurance Project's goal is to put the whole
-loop (plan, assign, execute, report, adjust) in one place, for cycling, running, swimming and
-any other sport.
-
-> **Project stage:** the authentication system, athlete and coach onboarding, coach-athlete
-> links (by code), and the training calendar with structured workouts (steps and nested loops),
-> completion with RPE and athlete feedback are all implemented and tested. The mobile app, email
-> flows and cloud infrastructure are still planned and are described below as such.
+Endurance Project is a full-stack web application that connects endurance coaches and athletes: coaches plan structured workouts on each athlete's calendar, athletes complete them and report back, and both track progress week by week. I designed and built it end to end in TypeScript, with a React front end, a Node.js (Express) REST API and PostgreSQL. Highlights include secure authentication (JWT access tokens, rotating refresh tokens with reuse detection), role-based authorization enforced on the server, and an AI feature that generates race training plans with Google Gemini, where every AI response is validated before anything is saved. The code is covered by 100+ automated integration tests that run on every push through GitHub Actions, and the API ships as a Docker image.
 
 ## Table of contents
 
