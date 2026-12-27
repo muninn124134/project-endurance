@@ -63,9 +63,8 @@ Como o Endurance Project é construído, como executá-lo e como a API se compor
 ### Funcionalidades planejadas
 
 - Tudo o que está listado em [Funcionalidades planejadas](#funcionalidades-planejadas).
-- O restante do aplicativo mobile: métricas e as telas do treinador. Entrar, onboarding,
-  calendário, edição e conclusão de treino e planos com IA já existem (veja
-  [apps/mobile](../apps/mobile/README.md)); foram executados só na prévia do navegador, não em
+- Testar o aplicativo mobile em aparelhos reais. Todas as telas do site já existem (veja
+  [apps/mobile](../apps/mobile/README.md)); foram executadas só na prévia do navegador, não em
   um aparelho.
 - Testes end-to-end (o Playwright está configurado com uma primeira spec, mas ainda não faz
   parte do CI).
@@ -87,8 +86,7 @@ Estas ainda não estão implementadas (veja o
 - Status de conclusão mais ricos (parcialmente concluído, não realizado) além de planejado/feito.
 - Vínculo treinador-atleta por convite ou e-mail, além do vínculo por código atual.
 - Verificação de e-mail, redefinição de senha e autenticação multifator.
-- As telas restantes do aplicativo mobile (as primeiras já existem; veja
-  [apps/mobile](../apps/mobile/README.md)).
+- Teste do aplicativo mobile em aparelhos e publicação nas lojas.
 - Infraestrutura em nuvem e pipeline de deploy.
 
 ## Stack de tecnologia

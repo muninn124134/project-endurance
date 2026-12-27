@@ -11,7 +11,7 @@ export function WorkoutDetailScreen({
   navigation,
   route,
 }: NativeStackScreenProps<AppStackParams, 'WorkoutDetail'>) {
-  const { workout } = route.params;
+  const { workout, athleteId } = route.params;
   const { user } = useAuth();
   const done = workout.status === 'DONE';
 
@@ -32,7 +32,9 @@ export function WorkoutDetailScreen({
 
       {workout.coachMessage ? (
         <View style={{ marginTop: 20 }}>
-          <Text style={ui.sectionLabel}>Message from your coach</Text>
+          <Text style={ui.sectionLabel}>
+            {athleteId ? 'Your message to the athlete' : 'Message from your coach'}
+          </Text>
           <Card>
             <Text style={{ color: colors.text, fontSize: 15 }}>{workout.coachMessage}</Text>
           </Card>
@@ -58,7 +60,7 @@ export function WorkoutDetailScreen({
             ) : null}
           </Card>
         </View>
-      ) : user?.roles.includes('ATHLETE') ? (
+      ) : !athleteId && user?.roles.includes('ATHLETE') ? (
         <View style={{ marginTop: 24 }}>
           <Button
             label="Complete workout"
@@ -71,7 +73,7 @@ export function WorkoutDetailScreen({
         <Button
           label="Edit"
           variant="secondary"
-          onPress={() => navigation.navigate('WorkoutEditor', { workout })}
+          onPress={() => navigation.navigate('WorkoutEditor', { workout, athleteId })}
         />
       </View>
     </ScrollView>

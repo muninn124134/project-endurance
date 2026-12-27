@@ -2,8 +2,10 @@ import type { CompleteWorkoutInput, CreateWorkoutInput, Workout } from '@enduran
 import { apiRequest, post } from './api';
 
 export const workoutsApi = {
-  list: (from: string, to: string) =>
-    apiRequest<{ workouts: Workout[] }>(`/workouts?from=${from}&to=${to}`).then((d) => d.workouts),
+  list: (from: string, to: string, athleteId?: string) =>
+    apiRequest<{ workouts: Workout[] }>(
+      `/workouts?from=${from}&to=${to}${athleteId ? `&athleteId=${athleteId}` : ''}`,
+    ).then((d) => d.workouts),
 
   create: (input: CreateWorkoutInput) =>
     post<{ workout: Workout }>('/workouts', input).then((d) => d.workout),

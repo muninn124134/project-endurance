@@ -118,6 +118,10 @@ export const authApi = {
   register: (input: { name: string; email: string; password: string; roles: string[] }) =>
     send<unknown>('/auth/register', json('POST', input)),
 
+  /** Every other session is revoked; this one continues with fresh, rotated tokens. */
+  changePassword: async (input: { currentPassword: string; newPassword: string }) =>
+    storeSession(await apiRequest<AuthSession>('/auth/change-password', json('POST', input))),
+
   logout: async () => {
     const refreshToken = await tokenStore.get();
     await clearSession();

@@ -56,8 +56,8 @@ Weekly time per intensity zone, proposed versus done:
 
 ![Metrics: time per zone, proposed versus done](docs/screenshots/metrics.jpg)
 
-Partly built: the mobile application (sign in, onboarding, calendar, workout editing and completion, AI plans;
-see [apps/mobile](apps/mobile/README.md)). Not built yet: email verification and password
+The mobile application has every screen of the web one, but it has only been run in a browser
+preview, not on a device (see [apps/mobile](apps/mobile/README.md)). Not built yet: email verification and password
 reset, and cloud deployment. The full list is in the
 [implementation status](docs/technical.md#current-implementation-status).
 

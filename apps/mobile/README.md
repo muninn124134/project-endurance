@@ -15,15 +15,17 @@ the web app and reuses the validation schemas from `@endurance/shared`.
 | Complete workout | Done: date, RPE 0-10, note to the coach                                         |
 | Workout editor   | Done: create, edit and delete; steps and nested loops, minutes or kilometres    |
 | AI training plan | Done: form, review with a month calendar, active plan, next block, delete       |
-| Settings         | Profile, coach code, sign out                                                   |
+| Metrics          | Done: weekly time per zone, proposed versus done; a coach picks an athlete      |
+| Coach: athletes  | Done: list, coach code, remove, an athlete's calendar, coach message            |
+| Coach: templates | Done: list, create, edit, delete; "Start from a template", "Save as template"   |
+| Settings         | Profile, my coaches (link by code, remove), change password, sign out           |
 
-Not built yet: metrics, the coach's athlete list and templates (a coach cannot yet open an
-athlete's calendar or write a coach message from the app), linking a coach, changing the
-password.
+Every screen of the web application now has a mobile counterpart.
 
 It has been run in the browser preview only (`w` in the Expo dev server). **It has not been
-tested on a real device or an emulator yet.** In the preview, generating a plan, the next-block
-form and deleting a plan were not exercised; the review was checked with an existing draft.
+tested on a real device or an emulator yet.** Not exercised even in the preview: generating a
+plan and the next-block form, deleting a plan, saving a template, linking or removing a coach,
+changing the password, and the coach's athlete picker in Metrics.
 
 ## Running it
 

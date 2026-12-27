@@ -29,7 +29,7 @@ export function CompleteWorkoutScreen({
       workoutsApi.complete(workout.id, input),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ['workouts'] });
-      navigation.popToTop();
+      navigation.pop(2); // closes the detail screen too: it would show the stale status
     },
   });
 
