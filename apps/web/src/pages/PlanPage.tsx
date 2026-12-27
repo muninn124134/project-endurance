@@ -15,6 +15,7 @@ import { Link } from 'react-router';
 import { Alert } from '../components/Alert';
 import { Button } from '../components/Button';
 import { Modal } from '../components/Modal';
+import { PlanMonthCalendar } from '../components/PlanMonthCalendar';
 import { TextField } from '../components/TextField';
 import { ApiError } from '../services/api-client';
 import { plansService } from '../services/plans.service';
@@ -369,6 +370,7 @@ function DraftReview({ draft }: { draft: PlanDraftSummary }) {
           </div>
         ))}
       </dl>
+      <PlanMonthCalendar workouts={draft.schedule} />
       {draft.totalBlocks > 1 && (
         <Alert tone="info">
           This is block {draft.blockIndex} of {draft.totalBlocks}.

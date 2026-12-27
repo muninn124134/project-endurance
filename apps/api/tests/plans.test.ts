@@ -123,6 +123,10 @@ describe('AI training plans', () => {
     expect(draft).toMatchObject({ kind: 'NEW', blockIndex: 1, totalBlocks: 1, startDate: day(1) });
     expect(draft.workouts).toBeGreaterThan(0);
     expect(draft.averageHoursPerWeek).toBeGreaterThan(0);
+    // The review calendar gets every workout, with its structure, in date order.
+    expect(draft.schedule).toHaveLength(draft.workouts);
+    expect(draft.schedule[0]).toMatchObject({ date: day(1), sport: 'RUNNING' });
+    expect(draft.schedule[0].structure).toHaveLength(3);
     // Nothing reaches the calendar before the athlete confirms.
     expect(await prisma.workout.count()).toBe(1);
 

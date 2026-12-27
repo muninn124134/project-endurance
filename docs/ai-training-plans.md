@@ -39,8 +39,9 @@ The athlete's level is not asked: it comes from the athlete profile filled in at
 
 ![AI training plan form](screenshots/ai-plan-form.jpg)
 
-After generating, the page shows a summary (weeks, workouts, average hours per week) with
-**Add to calendar** and **Discard**.
+After generating, the page shows a summary (weeks, workouts, average hours per week), a month
+calendar of the generated workouts (it opens on the current month; clicking a workout shows
+its steps) and the **Add to calendar** and **Discard** buttons.
 
 ![Summary of a generated plan](screenshots/ai-plan-review.jpg)
 

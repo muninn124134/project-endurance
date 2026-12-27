@@ -39,8 +39,9 @@ O nível do atleta não é perguntado: vem do perfil preenchido no onboarding.
 
 ![Formulário do plano de treino com IA](screenshots/ai-plan-form.jpg)
 
-Depois de gerar, a página mostra um resumo (semanas, treinos, média de horas por semana) com
-**Add to calendar** e **Discard**.
+Depois de gerar, a página mostra um resumo (semanas, treinos, média de horas por semana), um
+calendário mensal dos treinos gerados (abre no mês atual; clicar em um treino mostra as
+etapas) e os botões **Add to calendar** e **Discard**.
 
 ![Resumo de um plano gerado](screenshots/ai-plan-review.jpg)
 

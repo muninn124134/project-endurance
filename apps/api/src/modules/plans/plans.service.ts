@@ -60,6 +60,7 @@ function toDraftSummary(draft: DraftRow): PlanDraftSummary {
     weeks,
     workouts: workouts.length,
     averageHoursPerWeek: Math.round((minutes / 60 / weeks) * 10) / 10,
+    schedule: workouts,
     expiresAt: new Date(draft.createdAt.getTime() + LIMIT_MS).toISOString(),
   };
 }

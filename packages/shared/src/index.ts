@@ -460,6 +460,15 @@ export const nextBlockSchema = z.object({
 });
 export type NextBlockRequest = z.infer<typeof nextBlockSchema>;
 
+/** One generated workout, shown for review. The browser never sends these back. */
+export interface PlanDraftWorkout {
+  date: string;
+  sport: PrimarySport;
+  title: string;
+  durationMinutes: number;
+  structure: WorkoutItem[] | null;
+}
+
 export interface PlanDraftSummary {
   id: string;
   kind: 'NEW' | 'NEXT_BLOCK';
@@ -470,6 +479,8 @@ export interface PlanDraftSummary {
   weeks: number;
   workouts: number;
   averageHoursPerWeek: number;
+  /** Every workout of the draft, ordered by date, for the review calendar. */
+  schedule: PlanDraftWorkout[];
   /** A draft that is neither saved nor discarded stops being available at this time. */
   expiresAt: string;
 }
