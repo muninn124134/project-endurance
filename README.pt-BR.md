@@ -100,24 +100,6 @@ redefinição de senha, e o deploy em nuvem. A lista completa está no
 Precisa de Node.js 22.12 ou mais novo, pnpm e Docker (para o PostgreSQL). O passo a passo, com
 as variáveis de ambiente, está em [Como começar](docs/technical.pt-BR.md#como-começar).
 
-## Roadmap
-
-1. **Fundação e autenticação** — **concluído**.
-2. **Onboarding e vínculo treinador-atleta** — **concluído**.
-3. **Gestão de treinos** (calendário, treinos estruturados, treinos criados pelo treinador) —
-   **concluído**.
-4. **Execução e feedback** (conclusão com PSE e mensagem, mensagem do treinador) —
-   **concluído**.
-5. **Ferramentas do treinador e IA** (modelos de treino, métricas semanais por zona, planos de
-   treino com IA) — **concluído**.
-6. **Reforço das contas:** verificação de e-mail, redefinição de senha por e-mail, limitação
-   por conta, gestão de sessões.
-7. **Mais treino:** status de conclusão mais ricos, vínculo por convite.
-8. **Aplicativo mobile:** autenticação com armazenamento seguro, agenda e feedback do atleta.
-9. **Infraestrutura:** Terraform, AWS, pipeline de deploy.
-10. **Depois:** notificações push, mais métricas de desempenho, integrações como Garmin e
-    Strava.
-
 ## Como contribuir
 
 Veja [Como contribuir](docs/technical.pt-BR.md#como-contribuir).

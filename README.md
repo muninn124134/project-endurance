@@ -97,22 +97,6 @@ It needs Node.js 22.12 or newer, pnpm and Docker (for PostgreSQL). The step-by-s
 with the environment variables, is in
 [Getting started](docs/technical.md#getting-started).
 
-## Roadmap
-
-1. **Foundation and authentication** — **done**.
-2. **Onboarding and coach-athlete links** — **done**.
-3. **Training management** (calendar, structured workouts, coach-authored workouts) — **done**.
-4. **Execution and feedback** (completion with RPE and a note, coach message) — **done**.
-5. **Coach tools and AI** (workout templates, weekly zone metrics, AI training plans) —
-   **done**.
-6. **Account hardening:** email verification, password reset by email, per-account throttling,
-   session management.
-7. **More training:** richer completion statuses, link by invitation.
-8. **Mobile application:** authentication with secure storage, athlete schedule and feedback.
-9. **Infrastructure:** Terraform, AWS, deployment pipeline.
-10. **Later:** push notifications, more performance metrics, integrations such as Garmin and
-    Strava.
-
 ## Contributing
 
 See [Contributing](docs/technical.md#contributing).
