@@ -9,6 +9,12 @@ import { tokenStore } from './token-store';
 /** Set EXPO_PUBLIC_API_URL to reach the API from a phone (see the mobile README). */
 const API_URL = process.env.EXPO_PUBLIC_API_URL ?? 'http://localhost:3000/api/v1';
 
+// Passwords and tokens travel to this address: a release build must never send them in clear
+// text. Plain http is accepted only in development (a phone reaching the computer's LAN IP).
+if (!__DEV__ && !API_URL.startsWith('https://')) {
+  throw new Error('EXPO_PUBLIC_API_URL must be an https:// address in a release build');
+}
+
 /** The access token is kept in memory only; the refresh token is in the keystore. */
 let accessToken: string | null = null;
 let onSessionExpired: () => void = () => {};

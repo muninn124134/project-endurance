@@ -6,7 +6,7 @@ import {
   type Workout,
   type WorkoutItem,
 } from '@endurance/shared';
-import { forbidden, notFound } from '../../errors/app-error';
+import { badRequest, forbidden, notFound } from '../../errors/app-error';
 import { coachingRepository } from '../coaching/coaching.repository';
 import { workoutsRepository, type WorkoutUpdate } from './workouts.repository';
 
@@ -105,8 +105,15 @@ export const workoutsService = {
     if (role !== 'SELF')
       throw forbidden('ONLY_ATHLETE_COMPLETES', 'Only the athlete can complete a workout');
 
+    const completedDate = parseDay(input.completedDate);
+    // The apps only offer today or earlier, but that is their choice, not a rule: enforce it
+    // here. One day of slack covers athletes whose local day is ahead of the server's (UTC).
+    if (completedDate.getTime() > Date.now() + 24 * 60 * 60 * 1000) {
+      throw badRequest('COMPLETION_IN_FUTURE', 'A workout cannot be completed in the future');
+    }
+
     const row = await workoutsRepository.complete(id, {
-      completedDate: parseDay(input.completedDate),
+      completedDate,
       rpe: input.rpe,
       athleteNote: input.athleteNote || null,
     });

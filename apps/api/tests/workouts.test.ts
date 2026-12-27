@@ -230,6 +230,14 @@ describe('POST /workouts/:id/completion', () => {
   const complete = (token: string, id: string, body: object) =>
     api().post(`${WORKOUTS}/${id}/completion`).set(auth(token)).send(body);
 
+  it('refuses a completion date in the future', async () => {
+    const token = await tokenFor('ada@example.com');
+    const id = (await createWorkout(token, sample).expect(201)).body.data.workout.id;
+    const inThreeDays = new Date(Date.now() + 3 * 86_400_000).toISOString().slice(0, 10);
+    const res = await complete(token, id, { completedDate: inThreeDays, rpe: 5 }).expect(400);
+    expect(res.body.error.code).toBe('COMPLETION_IN_FUTURE');
+  });
+
   it('marks the workout done and stores the feedback', async () => {
     const token = await tokenFor('ada@example.com');
     const id = (await createWorkout(token, sample).expect(201)).body.data.workout.id;
