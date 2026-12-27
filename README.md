@@ -56,6 +56,16 @@ Weekly time per intensity zone, proposed versus done:
 
 ![Metrics: time per zone, proposed versus done](docs/screenshots/metrics.jpg)
 
+The mobile application (React Native), captured in a browser preview at phone size: the
+calendar, a workout, the AI plan review and the metrics.
+
+<p>
+  <img src="docs/screenshots/mobile-calendar.jpg" width="200" alt="Mobile calendar: the week strip and the workouts of the selected day" />
+  <img src="docs/screenshots/mobile-workout.jpg" width="200" alt="Mobile workout detail: steps, a loop and the coach message" />
+  <img src="docs/screenshots/mobile-ai-plan.jpg" width="200" alt="Mobile AI plan review with the month calendar" />
+  <img src="docs/screenshots/mobile-metrics.jpg" width="200" alt="Mobile metrics: time per zone, proposed versus done" />
+</p>
+
 The mobile application has every screen of the web one, but it has only been run in a browser
 preview, not on a device (see [apps/mobile](apps/mobile/README.md)). Not built yet: email verification and password
 reset, and cloud deployment. The full list is in the

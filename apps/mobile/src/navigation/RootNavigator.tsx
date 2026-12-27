@@ -4,6 +4,7 @@ import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { NavigationContainer } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { ActivityIndicator, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../auth/AuthContext';
 import { AthletesScreen } from '../screens/AthletesScreen';
 import { AthleteCalendarScreen, CalendarScreen } from '../screens/CalendarScreen';
@@ -57,12 +58,21 @@ const TAB_ICONS: Record<keyof TabParams, keyof typeof Ionicons.glyphMap> = {
 
 function Tabs() {
   const { user } = useAuth();
+  const insets = useSafeAreaInsets();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
         headerShown: false,
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textMuted,
+        // The default bar is too short for an icon plus a label: the label was cut off at the
+        // bottom. The height keeps the device's bottom inset (home indicator) on top of it.
+        tabBarLabelStyle: { fontSize: 11, lineHeight: 14 },
+        tabBarStyle: {
+          height: 58 + insets.bottom,
+          paddingTop: 4,
+          paddingBottom: insets.bottom + 4,
+        },
         tabBarIcon: ({ color, size }) => (
           <Ionicons name={TAB_ICONS[route.name]} color={color} size={size} />
         ),

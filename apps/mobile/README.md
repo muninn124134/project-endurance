@@ -3,6 +3,15 @@
 Expo (React Native + TypeScript) application for Android and iOS. It talks to the same API as
 the web app and reuses the validation schemas from `@endurance/shared`.
 
+<p>
+  <img src="../../docs/screenshots/mobile-calendar.jpg" width="200" alt="Mobile calendar: the week strip and the workouts of the selected day" />
+  <img src="../../docs/screenshots/mobile-workout.jpg" width="200" alt="Mobile workout detail: steps, a loop and the coach message" />
+  <img src="../../docs/screenshots/mobile-ai-plan.jpg" width="200" alt="Mobile AI plan review with the month calendar" />
+  <img src="../../docs/screenshots/mobile-metrics.jpg" width="200" alt="Mobile metrics: time per zone, proposed versus done" />
+</p>
+
+Captured in the browser preview at phone size, not on a device.
+
 ## What exists today
 
 | Area             | Status                                                                          |

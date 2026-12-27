@@ -58,6 +58,16 @@ Tempo semanal por zona de intensidade, proposto versus feito:
 
 ![Métricas: tempo por zona, proposto versus feito](docs/screenshots/metrics.jpg)
 
+O aplicativo mobile (React Native), capturado na prévia do navegador em tamanho de celular: o
+calendário, um treino, a revisão do plano com IA e as métricas.
+
+<p>
+  <img src="docs/screenshots/mobile-calendar.jpg" width="200" alt="Calendário no celular: a faixa da semana e os treinos do dia escolhido" />
+  <img src="docs/screenshots/mobile-workout.jpg" width="200" alt="Detalhe do treino no celular: etapas, um loop e a mensagem do treinador" />
+  <img src="docs/screenshots/mobile-ai-plan.jpg" width="200" alt="Revisão do plano com IA no celular, com o calendário mensal" />
+  <img src="docs/screenshots/mobile-metrics.jpg" width="200" alt="Métricas no celular: tempo por zona, proposto versus feito" />
+</p>
+
 O aplicativo mobile tem todas as telas do site, mas só foi executado na prévia do navegador,
 não em um aparelho (veja [apps/mobile](apps/mobile/README.md)). Ainda não construído: verificação de e-mail e
 redefinição de senha, e o deploy em nuvem. A lista completa está no
