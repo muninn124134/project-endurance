@@ -37,8 +37,12 @@ atleta. O formulário não tem campo de texto livre:
 
 O nível do atleta não é perguntado: vem do perfil preenchido no onboarding.
 
+![Formulário do plano de treino com IA](screenshots/ai-plan-form.jpg)
+
 Depois de gerar, a página mostra um resumo (semanas, treinos, média de horas por semana) com
 **Add to calendar** e **Discard**.
+
+![Resumo de um plano gerado](screenshots/ai-plan-review.jpg)
 
 ## Ciclos e blocos
 

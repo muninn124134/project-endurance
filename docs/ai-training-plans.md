@@ -37,8 +37,12 @@ The form has no free-text field:
 
 The athlete's level is not asked: it comes from the athlete profile filled in at onboarding.
 
+![AI training plan form](screenshots/ai-plan-form.jpg)
+
 After generating, the page shows a summary (weeks, workouts, average hours per week) with
 **Add to calendar** and **Discard**.
+
+![Summary of a generated plan](screenshots/ai-plan-review.jpg)
 
 ## Cycles and blocks
 

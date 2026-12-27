@@ -4,6 +4,8 @@
 
 Endurance Project is a full-stack web application that connects endurance coaches and athletes: coaches plan structured workouts on each athlete's calendar, athletes complete them and report back, and both track progress week by week. I designed and built it end to end in TypeScript, with a React front end, a Node.js (Express) REST API and PostgreSQL. Highlights include secure authentication (JWT access tokens, rotating refresh tokens with reuse detection), role-based authorization enforced on the server, and an AI feature that generates race training plans with Google Gemini, where every AI response is validated before anything is saved. The code is covered by 100+ automated integration tests that run on every push through GitHub Actions, and the API ships as a Docker image.
 
+![Training calendar: the week, today's workout with its steps and the coach's message](docs/screenshots/calendar.jpg)
+
 ## Documentation
 
 | Document                                                   | What it covers                                                                        |
@@ -40,6 +42,19 @@ Endurance Project is a full-stack web application that connects endurance coache
 - **AI training plans.** An athlete answers a closed form and Google Gemini writes a plan
   toward race day, in blocks of up to 12 weeks. Every AI answer is validated before anything
   is saved. See [AI training plans](docs/ai-training-plans.md).
+
+### Screenshots
+
+The AI plan form (closed questions, no free text) and the summary the athlete reviews before
+anything is added to the calendar:
+
+![AI training plan form](docs/screenshots/ai-plan-form.jpg)
+
+![Summary of a generated plan: 11 weeks, 54 workouts, 6.2 hours per week](docs/screenshots/ai-plan-review.jpg)
+
+Weekly time per intensity zone, proposed versus done:
+
+![Metrics: time per zone, proposed versus done](docs/screenshots/metrics.jpg)
 
 Not built yet: the mobile application (project shell only), email verification and password
 reset, and cloud deployment. The full list is in the

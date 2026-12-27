@@ -4,6 +4,8 @@
 
 O Endurance Project é uma aplicação web full-stack que conecta treinadores e atletas de endurance: o treinador planeja treinos estruturados no calendário de cada atleta, o atleta executa e dá retorno, e os dois acompanham a evolução semana a semana. Projetei e construí o sistema de ponta a ponta em TypeScript, com front end em React, API REST em Node.js (Express) e PostgreSQL. Os destaques são a autenticação segura (tokens de acesso JWT e refresh tokens rotativos com detecção de reuso), a autorização por papéis aplicada no servidor e uma funcionalidade de IA que gera planos de treino para provas com o Google Gemini, em que toda resposta da IA é validada antes de qualquer dado ser salvo. O código é coberto por mais de 100 testes de integração automatizados, executados a cada push pelo GitHub Actions, e a API é entregue como imagem Docker.
 
+![Calendário de treinos: a semana, o treino do dia com suas etapas e a mensagem do treinador](docs/screenshots/calendar.jpg)
+
 ## Documentação
 
 | Documento                                                    | O que cobre                                                                                   |
@@ -42,6 +44,19 @@ O Endurance Project é uma aplicação web full-stack que conecta treinadores e 
   escreve um plano até o dia da prova, em blocos de até 12 semanas. Toda resposta da IA é
   validada antes de qualquer dado ser salvo. Veja
   [Planos de treino com IA](docs/ai-training-plans.pt-BR.md).
+
+### Telas
+
+O formulário do plano com IA (perguntas fechadas, sem texto livre) e o resumo que o atleta
+revisa antes de qualquer coisa entrar no calendário:
+
+![Formulário do plano de treino com IA](docs/screenshots/ai-plan-form.jpg)
+
+![Resumo de um plano gerado: 11 semanas, 54 treinos, 6,2 horas por semana](docs/screenshots/ai-plan-review.jpg)
+
+Tempo semanal por zona de intensidade, proposto versus feito:
+
+![Métricas: tempo por zona, proposto versus feito](docs/screenshots/metrics.jpg)
 
 Ainda não construído: o aplicativo mobile (só a casca do projeto), verificação de e-mail e
 redefinição de senha, e o deploy em nuvem. A lista completa está no
