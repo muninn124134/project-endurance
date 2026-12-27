@@ -66,6 +66,14 @@ export function WorkoutDetailScreen({
           />
         </View>
       ) : null}
+
+      <View style={{ marginTop: 10 }}>
+        <Button
+          label="Edit"
+          variant="secondary"
+          onPress={() => navigation.navigate('WorkoutEditor', { workout })}
+        />
+      </View>
     </ScrollView>
   );
 }

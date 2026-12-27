@@ -13,13 +13,17 @@ the web app and reuses the validation schemas from `@endurance/shared`.
 | Calendar         | Done: week strip, workouts of the selected day, today's workouts, overdue state |
 | Workout detail   | Done: steps and nested loops, coach message, completion summary                 |
 | Complete workout | Done: date, RPE 0-10, note to the coach                                         |
+| Workout editor   | Done: create, edit and delete; steps and nested loops, minutes or kilometres    |
+| AI training plan | Done: form, review with a month calendar, active plan, next block, delete       |
 | Settings         | Profile, coach code, sign out                                                   |
 
-Not built yet: creating and editing workouts, AI training plans, metrics, the coach's athlete
-list and templates, linking a coach, changing the password.
+Not built yet: metrics, the coach's athlete list and templates (a coach cannot yet open an
+athlete's calendar or write a coach message from the app), linking a coach, changing the
+password.
 
 It has been run in the browser preview only (`w` in the Expo dev server). **It has not been
-tested on a real device or an emulator yet.**
+tested on a real device or an emulator yet.** In the preview, generating a plan, the next-block
+form and deleting a plan were not exercised; the review was checked with an existing draft.
 
 ## Running it
 

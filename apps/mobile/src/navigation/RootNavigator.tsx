@@ -9,18 +9,22 @@ import { CalendarScreen } from '../screens/CalendarScreen';
 import { CompleteWorkoutScreen } from '../screens/CompleteWorkoutScreen';
 import { LoginScreen } from '../screens/LoginScreen';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
+import { PlanScreen } from '../screens/PlanScreen';
 import { RegisterScreen } from '../screens/RegisterScreen';
 import { SettingsScreen } from '../screens/SettingsScreen';
 import { WorkoutDetailScreen } from '../screens/WorkoutDetailScreen';
+import { WorkoutEditorScreen } from '../screens/WorkoutEditorScreen';
 import { colors } from '../theme';
 
 export type AuthStackParams = { Login: undefined; Register: undefined };
 export type OnboardingStackParams = { Onboarding: undefined };
-export type TabParams = { Calendar: undefined; Settings: undefined };
+export type TabParams = { Calendar: undefined; Plan: undefined; Settings: undefined };
 export type AppStackParams = {
   Tabs: undefined;
   WorkoutDetail: { workout: Workout };
   CompleteWorkout: { workout: Workout };
+  /** With `workout` it edits; otherwise it creates one on `date`. */
+  WorkoutEditor: { workout?: Workout; date?: string };
 };
 
 const AuthStack = createNativeStackNavigator<AuthStackParams>();
@@ -30,10 +34,12 @@ const Tab = createBottomTabNavigator<TabParams>();
 
 const TAB_ICONS: Record<keyof TabParams, keyof typeof Ionicons.glyphMap> = {
   Calendar: 'calendar-outline',
+  Plan: 'sparkles-outline',
   Settings: 'settings-outline',
 };
 
 function Tabs() {
+  const { user } = useAuth();
   return (
     <Tab.Navigator
       screenOptions={({ route }) => ({
@@ -46,6 +52,10 @@ function Tabs() {
       })}
     >
       <Tab.Screen name="Calendar" component={CalendarScreen} />
+      {/* The API refuses plans to coach-only accounts, so they do not get the tab. */}
+      {user?.roles.includes('ATHLETE') ? (
+        <Tab.Screen name="Plan" component={PlanScreen} options={{ title: 'AI Plan' }} />
+      ) : null}
       <Tab.Screen name="Settings" component={SettingsScreen} />
     </Tab.Navigator>
   );
@@ -93,6 +103,13 @@ export function RootNavigator() {
             name="CompleteWorkout"
             component={CompleteWorkoutScreen}
             options={{ title: 'Complete workout' }}
+          />
+          <AppStack.Screen
+            name="WorkoutEditor"
+            component={WorkoutEditorScreen}
+            options={({ route }) => ({
+              title: route.params.workout ? 'Edit workout' : 'New workout',
+            })}
           />
         </AppStack.Navigator>
       )}

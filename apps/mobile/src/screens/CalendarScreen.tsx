@@ -89,6 +89,7 @@ export function CalendarScreen({ navigation }: Props) {
           </View>
           <View style={{ flexDirection: 'row', gap: 8 }}>
             <Pressable
+              accessibilityRole="button"
               accessibilityLabel="Previous week"
               onPress={() => moveWeek(-1)}
               style={styles.nav}
@@ -96,6 +97,7 @@ export function CalendarScreen({ navigation }: Props) {
               <Text style={styles.navText}>‹</Text>
             </Pressable>
             <Pressable
+              accessibilityRole="button"
               accessibilityLabel="Next week"
               onPress={() => moveWeek(1)}
               style={styles.nav}
@@ -152,6 +154,14 @@ export function CalendarScreen({ navigation }: Props) {
         {selectedWorkouts.map((workout) => (
           <WorkoutCard key={workout.id} workout={workout} onPress={() => open(workout)} />
         ))}
+
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('WorkoutEditor', { date: selected })}
+          style={[styles.empty, { padding: 12, marginTop: 4 }]}
+        >
+          <Text style={{ color: colors.primaryText, fontWeight: '600' }}>+ Add workout</Text>
+        </Pressable>
 
         {selected !== today && todayQuery.data && todayQuery.data.length > 0 ? (
           <>

@@ -65,6 +65,7 @@ export function CompleteWorkoutScreen({
       <Text style={ui.sectionLabel}>Workout date</Text>
       <View style={styles.dateRow}>
         <Pressable
+          accessibilityRole="button"
           accessibilityLabel="Previous day"
           onPress={() => moveDate(-1)}
           style={styles.step}
@@ -80,6 +81,7 @@ export function CompleteWorkoutScreen({
           })}
         </Text>
         <Pressable
+          accessibilityRole="button"
           accessibilityLabel="Next day"
           accessibilityState={{ disabled: date === today }}
           onPress={() => moveDate(1)}

@@ -61,8 +61,8 @@ How Endurance Project is built, how to run it and how its API behaves. For the o
 ### Planned functionality
 
 - Everything listed under [Planned features](#planned-features).
-- The rest of the mobile application: workout editing, AI plans, metrics and the coach screens.
-  Sign in, onboarding, the calendar and workout completion exist (see
+- The rest of the mobile application: metrics and the coach screens. Sign in, onboarding, the
+  calendar, workout editing and completion and AI plans exist (see
   [apps/mobile](../apps/mobile/README.md)); they were run in the browser preview only, not on a
   device.
 - End-to-end tests (Playwright is configured with a first spec, but it is not part of CI yet).
