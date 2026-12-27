@@ -8,3 +8,5 @@ allowBuilds:
   prisma: true
   argon2: true
   esbuild: true
+  # Comes with @google/genai. Its script only prints a version warning, so it is not run.
+  protobufjs: false
